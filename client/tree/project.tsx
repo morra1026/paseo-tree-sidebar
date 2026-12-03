@@ -88,6 +88,15 @@ export const ProjectBlock = memo(function ProjectBlock({ project, ctx }: { proje
   const projectsGroup = ctx.projectsGroup(project.projectKey);
   const target = useMemo(() => ({ group: projectsGroup, key: project.projectKey }), [projectsGroup, project.projectKey]);
   const group = ctx.rootGroup(project.projectKey);
+  const groupedManual = ctx.settings.groupByWorkspace && ctx.canDragSessions;
+  // These rows can move within their visible section. Level pins stay above the other rows.
+  const workspaceOrder = (nodes: readonly TreeNode[]) => ({
+    projectKey: project.projectKey,
+    keys: nodes.map((node) => node.key),
+  });
+  const levelPinned = groupedManual ? workspaceOrder(visibleRoots.filter((node) => ctx.isLevelPinned(node.key))) : undefined;
+  const unpinned = groupedManual ? workspaceOrder(visibleRoots.filter((node) => !ctx.isLevelPinned(node.key))) : undefined;
+  const inactiveOrder = groupedManual ? workspaceOrder(inactive) : undefined;
   const projectPending = useKeyed(ctx.projectPendingPermissions, project.projectKey) ?? false;
   const hasPendingPermission = !open && projectPending;
   if (!ref) return null;
@@ -116,18 +125,22 @@ export const ProjectBlock = memo(function ProjectBlock({ project, ctx }: { proje
           <StartChatRow reference={ref} ctx={ctx} />
         </TrailContext.Provider>
       ) : null}
-      {visibleRoots.map((node, i) => (
-        <Node
-          key={node.key}
-          node={node}
-          group={group}
-          depth={0}
-          place={null}
-          trailContinues={EMPTY_LAST_TRAIL.continues}
-          trailLast={i === visibleRoots.length - 1 && pointers.length === 0 && inactive.length === 0}
-          ctx={ctx}
-        />
-      ))}
+      {visibleRoots.map((node, i) => {
+        const levelPin = groupedManual && ctx.isLevelPinned(node.key);
+        return (
+          <Node
+            key={node.key}
+            node={node}
+            group={levelPin ? `${group}\u0000level-pinned` : group}
+            depth={0}
+            place={null}
+            trailContinues={EMPTY_LAST_TRAIL.continues}
+            trailLast={i === visibleRoots.length - 1 && pointers.length === 0 && inactive.length === 0}
+            workspaceOrder={levelPin ? levelPinned : unpinned}
+            ctx={ctx}
+          />
+        );
+      })}
       {pointers.map((pointer, i) => (
         <TrailContext.Provider key={pointer.key} value={i === pointers.length - 1 && inactive.length === 0 ? EMPTY_LAST_TRAIL : EMPTY_MID_TRAIL}>
           <PointerRow pointer={pointer} scope={project.projectKey} ctx={ctx} />
@@ -158,6 +171,7 @@ export const ProjectBlock = memo(function ProjectBlock({ project, ctx }: { proje
               place={null}
               trailContinues={IDLE_CONTINUES}
               trailLast={i === inactive.length - 1}
+              workspaceOrder={inactiveOrder}
               ctx={ctx}
             />
           ))
