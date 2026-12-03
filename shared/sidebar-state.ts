@@ -29,14 +29,16 @@ export const EMPTY_COLLAPSE_STATE: SidebarCollapseState = {
   agentPinsMigrated: false,
 };
 
+export const workspaceGroupKey = (key: string) => `workspace:${key}`;
+
 export const getSidebarState = defineRpc({
-  name: "sidebar.state.get",
+  name: "tree-sidebar-ws.sidebar.state.get",
   input: z.object({}),
   output: SidebarCollapseStateSchema,
 });
 
 export const setSidebarState = defineRpc({
-  name: "sidebar.state.set",
+  name: "tree-sidebar-ws.sidebar.state.set",
   input: SidebarCollapseStateSchema,
   output: SidebarCollapseStateSchema,
 });

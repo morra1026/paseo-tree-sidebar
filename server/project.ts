@@ -11,7 +11,7 @@ const DELETE_TIMEOUT_MS = 60_000;
 /** Removes a project from this daemon through the CLI (the SDK cannot); returns how many workspaces went with it. */
 export async function deleteProjectOnThisHost(projectId: string): Promise<number> {
   const paseo = await resolvePaseoCommand();
-  const result = await run(paseo, ["project", "delete", projectId, "--json", ...paseoHomeArgs()], { timeoutMs: DELETE_TIMEOUT_MS });
+  const result = await run(paseo, ["project", "delete", "--json", ...paseoHomeArgs(), "--", projectId], { timeoutMs: DELETE_TIMEOUT_MS });
   if (result.spawnError) throw new Error(`paseo CLI unavailable: ${result.spawnError}`);
   if (result.timedOut) throw new Error("paseo project delete timed out");
   if (result.code !== 0) throw new Error(result.stderr.trim() || result.stdout.trim() || `paseo project delete exited with ${result.code}`);

@@ -14,7 +14,7 @@ export interface LocalDaemon {
 
 const TIMEOUT_MS = 10_000;
 
-export async function connectLocalDaemon(clientId = "cid_tree_sidebar"): Promise<LocalDaemon> {
+export async function connectLocalDaemon(clientId = "cid_tree_sidebar_ws"): Promise<LocalDaemon> {
   const entry = process.argv[1];
   if (!entry) throw new Error("Paseo host modules are unavailable");
   const require = createRequire(entry);

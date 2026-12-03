@@ -7,7 +7,7 @@ import { z } from "zod";
  * false (General turned off: the path is still needed to leave that folder's project out).
  */
 export const ensureChatDir = defineRpc({
-  name: "chat.ensure-dir",
+  name: "tree-sidebar-ws.chat.ensure-dir",
   input: z.object({ create: z.boolean().optional() }),
   output: z.object({ path: z.string() }),
 });

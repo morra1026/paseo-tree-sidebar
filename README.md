@@ -1,15 +1,19 @@
-# Tree Sidebar for Paseo
+# Tree Sidebar (Workspaces) for Paseo
 
-A [Paseo](https://paseo.sh) sidebar for running many coding agents at once. Sub-agents sit under the agent that started them, even when they work in another git worktree or another project, so a multi-agent run reads as one tree.
+Local fork of NightWatcher314/tree-sidebar v0.12.0 for [Paseo](https://paseo.sh). The sidebar shows projects, workspace groups, and agent trees. Workspaces with zero or one agent get their own rows. Sub-agents stay below their parents and leave pointers in their own workspace when needed.
+
+In the plugin settings, **Group by workspace** (`groupByWorkspace`) defaults to on. Turn it off for the original agent-first layout. Select **Tree Sidebar (Workspaces)** under **Settings > Sidebar > Sidebar view**.
+
+Upstream agent-first layout:
 
 ![Paseo's default sidebar next to Tree Sidebar: five agents across four worktrees, nested under the agent that started them](assets/listing-01-before-after.jpg)
 
 ## What it does
 
-- **A tree by who started what.** Nested sessions, provider sub-agents, shells and heartbeats show under their parent. Work that lives in another project leaves a pointer row there.
+- **A tree by who started what.** Nested sessions, provider sub-agents, shells and heartbeats show under their parent. Agents drawn under a different workspace group leave a pointer in their own workspace.
 - **Quiet unless something needs you.** A finished sub-agent is not unread; its parent takes the result. One capsule per row counts what is busy below it and turns amber or red when something waits or failed.
 - **Mark as read** clears a row, everything below it, or a whole project.
-- **Tidy up in one go.** Quiet sessions and empty workspaces fold into an Inactive group per project, which archives as a whole.
+- **Tidy up in one go.** Inactive groups fold whole workspace groups based on their newest agent activity. Empty workspaces stay in the main list.
 - **Worktree badges** show the branch and worktree folder of each session, one color per worktree.
 - **Pins, drag to reorder, rename, archive, hide projects**, and a General project for chats outside any project.
 
@@ -20,25 +24,25 @@ English and Simplified Chinese. The full description is in [OVERVIEW.md](OVERVIE
 Needs Paseo 0.16.1 or later, and `git` on the daemon host for worktree badges.
 
 ```bash
-paseo plugin add git:https://github.com/NightWatcher314/paseo-tree-sidebar.git
+paseo plugin install /absolute/path/to/tree-sidebar-ws --id tree-sidebar-ws
 ```
 
-Then pick **Settings → Sidebar → Sidebar view → Tree Sidebar**. Switch back the same way at any time.
+Then pick **Settings → Sidebar → Sidebar view → Tree Sidebar (Workspaces)**. Switch back the same way at any time.
 
 ## Privacy
 
-No telemetry and no network requests of its own. It runs read-only `git` for badges, the `paseo` CLI to rename agents and remove projects you confirm, and talks to its own local daemon to mark sessions read. Its state lives in `$PASEO_HOME/tree-sidebar/`. Every command and file is listed in [OVERVIEW.md](OVERVIEW.md#data-access-and-limits).
+No telemetry and no network requests of its own. It runs read-only `git` for badges, the `paseo` CLI to rename agents and remove projects you confirm, and talks to its own local daemon to mark sessions read. Its state lives in `$PASEO_HOME/tree-sidebar-ws/`. Every command and file is listed in [OVERVIEW.md](OVERVIEW.md#data-access-and-limits).
 
 ## Development
 
 ```bash
 npm install && npm run typecheck && npm test
-paseo plugin add /absolute/path/to/tree-sidebar   # try a local checkout
+paseo plugin reload tree-sidebar-ws
 ```
 
 Releases: [RELEASING.md](RELEASING.md). Changes: [CHANGELOG.md](CHANGELOG.md).
 
-Tree Sidebar began as a fork of [Mr-DooSun/atrium](https://github.com/Mr-DooSun/atrium); Atrium's saved state is picked up on first run. Ideas for mark as read and shared animation loops came from the Project Groups, Agent Observatory and Workspace Organizer plugins.
+Upstream Tree Sidebar began as a fork of [Mr-DooSun/atrium](https://github.com/Mr-DooSun/atrium). This fork starts with its own preferences. Ideas for mark as read and shared animation loops came from the Project Groups, Agent Observatory and Workspace Organizer plugins.
 
 ## License
 

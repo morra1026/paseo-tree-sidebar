@@ -13,7 +13,7 @@ const RENAME_TIMEOUT_MS = 15_000;
  */
 export async function renameAgentOnThisHost(agentId: string, name: string): Promise<void> {
   const paseo = await resolvePaseoCommand();
-  const result = await run(paseo, ["agent", "update", agentId, "--name", name, "--json", ...paseoHomeArgs()], { timeoutMs: RENAME_TIMEOUT_MS });
+  const result = await run(paseo, ["agent", "update", `--name=${name}`, "--json", ...paseoHomeArgs(), "--", agentId], { timeoutMs: RENAME_TIMEOUT_MS });
   if (result.spawnError) throw new Error(`paseo CLI unavailable: ${result.spawnError}`);
   if (result.timedOut) throw new Error("paseo agent update timed out");
   if (result.code !== 0) throw new Error(result.stderr.trim() || `paseo agent update exited with ${result.code}`);

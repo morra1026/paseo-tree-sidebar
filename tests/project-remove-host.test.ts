@@ -46,7 +46,7 @@ describe("project hide / unhide / remove", () => {
     root = realpathSync(mkdtempSync(join(tmpdir(), "tree-sidebar-project-hide-")));
     home = join(root, "home");
     mkdirSync(home);
-    store = join(home, "tree-sidebar", "project-order.json");
+    store = join(home, "tree-sidebar-ws", "project-order.json");
     cliLog = join(root, "cli.log");
     // The store reads PASEO_HOME when it is first imported, so this must come before the import.
     process.env.PASEO_HOME = home;
@@ -65,7 +65,7 @@ describe("project hide / unhide / remove", () => {
     clearOwnHostId();
     rmSync(cliLog, { force: true });
     rmSync(join(home, "server-id"), { force: true });
-    rmSync(join(home, "tree-sidebar"), { recursive: true, force: true });
+    rmSync(join(home, "tree-sidebar-ws"), { recursive: true, force: true });
   });
   after(() => {
     for (const key of Object.keys(process.env)) if (!(key in savedEnv)) delete process.env[key];
@@ -91,7 +91,7 @@ describe("project hide / unhide / remove", () => {
     assert.notEqual(hiddenProjectKey("h", "1p"), hiddenProjectKey("h1", "p"), "the boundary cannot be shifted");
   });
 
-  test("hide persists in tree-sidebar/project-order.json and project.order.get returns it", async () => {
+  test("hide persists in tree-sidebar-ws/project-order.json and project.order.get returns it", async () => {
     assert.deepEqual((await getOrder()).hiddenProjects, []);
     const out = await hide({ projectId: "p1", hostId: "srv_a" }, A);
     assert.deepEqual(out, { ok: true, hiddenProjects: [{ hostId: "srv_a", projectId: "p1" }] });
@@ -158,7 +158,7 @@ describe("project hide / unhide / remove", () => {
   });
 
   test("a file from before hiding existed loads with no hidden projects; broken entries are dropped", async () => {
-    mkdirSync(join(home, "tree-sidebar"), { recursive: true });
+    mkdirSync(join(home, "tree-sidebar-ws"), { recursive: true });
     writeFileSync(store, JSON.stringify({ order: ["a"], nodes: {} }));
     assert.deepEqual(await getOrder(), { order: ["a"], nodes: {}, hiddenProjects: [] });
     writeFileSync(store, JSON.stringify({ order: [], nodes: {}, hiddenProjects: [
@@ -264,7 +264,7 @@ describe("project hide / unhide / remove", () => {
         removedWorkspaces: number;
         hiddenProjects: Hidden[];
       };
-      assert.deepEqual(cliCalls(), [JSON.stringify(["project", "delete", "p1", "--json", "--home", home])]);
+      assert.deepEqual(cliCalls(), [JSON.stringify(["project", "delete", "--json", "--home", home, "--", "p1"])]);
       assert.deepEqual(out, { ok: true, removedWorkspaces: 0, hiddenProjects: [{ hostId: "srv_a", projectId: "p2" }] });
     });
   });

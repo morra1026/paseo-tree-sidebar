@@ -5,7 +5,7 @@ import { useHosts, useRpc } from "@getpaseo/plugin/client";
 import { projectWorktrees } from "../shared/project-rpc";
 
 export const OWN_HOST_REFRESH_MS = 20_000;
-export const OWN_HOST_KEY = ["tree-sidebar", "worktrees", "host"] as const;
+export const OWN_HOST_KEY = ["tree-sidebar-ws", "worktrees", "host"] as const;
 
 /**
  * The host id the daemon serving this plugin's RPCs gave for itself: a string once it named

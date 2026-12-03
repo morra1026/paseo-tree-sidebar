@@ -1,6 +1,6 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
-import { adoptLegacyFile, dataFile, legacyDataFiles } from "./core/data-dir.ts";
+import { dataFile } from "./core/data-dir.ts";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { getProjectOrder, setNodeOrder, setProjectOrder } from "../shared/project-order";
 import { hiddenProjectKey, hiddenProjectSchema, type HiddenProject } from "../shared/project-rpc";
@@ -17,18 +17,7 @@ interface Stored {
 const strings = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((k): k is string => typeof k === "string" && k.length > 0) : [];
 
-let migration: Promise<void> | undefined;
-
-function migrateOrder(): Promise<void> {
-  return adoptLegacyFile(FILE, legacyDataFiles("project-order.json"));
-}
-
 async function read(): Promise<Stored> {
-  migration ??= migrateOrder().catch((error: unknown) => {
-    migration = undefined;
-    throw error;
-  });
-  await migration;
   try {
     const value = JSON.parse(await readFile(FILE, "utf8")) as { order?: unknown; nodes?: unknown; hiddenProjects?: unknown };
     const nodes: Record<string, string[]> = {};

@@ -1,7 +1,7 @@
 {
-  "id": "tree-sidebar",
-  "name": "Tree Sidebar",
-  "description": "An agent tree sidebar for Paseo: sub-agents nest under the agent that started them, even across git worktrees and projects. One capsule per row, pins per level or to the top, and a General project for chats outside any project.",
+  "id": "tree-sidebar-ws",
+  "name": "Tree Sidebar (Workspaces)",
+  "description": "A Paseo sidebar that groups agent trees by workspace and keeps sub-agents under their parents across workspaces and projects.",
   "translations": {
     "zh-CN": {
       "description": "Paseo 的 agent 树状侧栏：子代理嵌套在启动它的代理之下，跨 git worktree、跨项目也一样。每行一个计数胶囊，可在当前层级或顶部置顶，不属于任何项目的聊天放在“通用”里。"

@@ -13,14 +13,14 @@ const NodeOrders = z.record(z.string().min(1), Order);
 export type NodeOrders = Readonly<Record<string, readonly string[]>>;
 
 export const getProjectOrder = defineRpc({
-  name: "project.order.get",
+  name: "tree-sidebar-ws.project.order.get",
   input: z.object({}),
   output: z.object({ order: Order, nodes: NodeOrders, hiddenProjects: z.array(hiddenProjectSchema).default([]) }),
 });
 
 /** Sets the order of one parent's children; an empty order goes back to the default. */
 export const setNodeOrder = defineRpc({
-  name: "project.order.nodes.set",
+  name: "tree-sidebar-ws.project.order.nodes.set",
   input: z.object({ group: z.string().min(1), order: Order }),
   output: z.object({ ok: z.literal(true) }),
 });
@@ -84,7 +84,7 @@ export function nodesFor(nodes: NodeOrders, group: string, legacyGroup: string):
 }
 
 export const setProjectOrder = defineRpc({
-  name: "project.order.set",
+  name: "tree-sidebar-ws.project.order.set",
   input: z.object({ order: Order }),
   output: z.object({ order: Order }),
 });

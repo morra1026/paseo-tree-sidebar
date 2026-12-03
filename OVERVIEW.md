@@ -1,23 +1,23 @@
-Tree Sidebar is for people who run many coding agents at once in Paseo, such as Claude Code, Codex, OpenCode and Pi. Sub-agents nest under the agent that started them, so a multi-agent run reads as one tree.
+Tree Sidebar (Workspaces) is a local fork of NightWatcher314/tree-sidebar v0.12.0. It adds a workspace level between each Paseo project and its agent trees.
 
 ## Agent tree sidebar
 
-Turn it on under Settings, Sidebar, Sidebar view, Tree Sidebar. Lineage comes first: sub-agents show under the agent that started them, at any depth, even when they run in another worktree or another project. Rows show the provider and whether an agent is running, waiting for permission or failed.
+Turn it on under Settings, Sidebar, Sidebar view, Tree Sidebar (Workspaces). Lineage comes first: sub-agents show under the agent that started them, at any depth, even when they run in another worktree or another project. Rows show the provider and whether an agent is running, waiting for permission or failed.
 
-- A workspace row stands for the first agent in it; any other top-level agent in the same workspace gets its own row. Rows count the workspace's open terminals and scripts (press one to open it) and show its diff.
-- When a project's sessions sit under another project's agent, the project shows a pointer row instead ("2 in acme-web · Ship the checkout redesign"). Press it to jump to that agent's row, which lights up for a moment; its chevron lists the sessions here.
-- Each project ends with one Inactive group, closed by default: empty workspaces that no agent claims, and sessions with no activity, theirs or below them, for a week (General only by default; settings can cover every project or none, and change the number of days). The open session and rows pinned in their level never fold, and folding archives nothing. The group's archive button (hover, or its menu) selects the whole group and opens the batch archive dialog. The group remembers whether it is open.
+- Each workspace gets a group row, including workspaces with one agent or no agents. It opens the workspace and carries its title, worktree badge, diff, terminal and script counts, and pins.
+- Agents stay below their parents. A workspace whose agents are all shown under another group still appears with pointers to their parent trees.
+- `groupByWorkspace` defaults to on. Turn off **Group by workspace** in the plugin settings to show the original agent-first layout. With grouping on, the Inactive section folds a workspace only when all of its agents and their displayed descendants are old enough. Empty workspaces stay in the main list.
 - A sub-agent that finished is not marked unread, on its row or folded above it: the agent that started it takes the result. Its failures, questions and running turns still show.
 - Mark as read, in a row's menu, clears the unread mark of the row and everything below it; a project's menu does the whole project. It works for sessions on this plugin's host and does not start sessions that are closed.
 - Rows that appear when you open something fade in; the running mark turns on one shared animation. Both hold still when the system asks for reduced motion.
 - Worktree badges show which `git worktree` and branch each session works in, with one color per worktree. Paseo’s default sidebar can also show the badge from its Show menu.
 - Drag projects and sessions to set your own order, which every client sees; a project added later joins at the end. On mobile, long-press a project header instead.
-- Rename a row: the name becomes the workspace's Paseo title and the agent's name, so Paseo's tabs agree. Agents on other hosts keep their name (only this plugin's host can rename them). When the Custom Title plugin writes an AI title, the row's agent takes that name too.
+- Workspace groups rename the Paseo workspace title. Agent rows rename the agent on the plugin’s host.
 - A row with anything under it carries one capsule, such as "● 2 / 27": how many are busy (or waiting for input) out of how many, counting nested sessions and the agent's own running work together. Folded, it turns amber or red when one below waits or failed, and the line under the row names the busiest branches. Press the capsule to fold or open the row; the row keeps its provider's logo.
 - Work an agent runs inside its own session (provider sub-agents, shells, monitors, heartbeats) shows under its row. On a row without nested sessions it starts open while something works and folded when it only waits; heartbeats between runs do not spin.
 - Choose the buttons a row shows on hover in the plugin settings: pin within this level, rename, AI rename, copy reference, copy path and archive. On hover a row's pins join the buttons; press one to unpin.
 - Pin a row within its level to keep it first among its siblings (grey pin), or pin it to the top to keep it in the pinned section (accent-colored pin). A project's top row pinned to the top shows only there; nested rows stay under their parent. Pinned rows are the same rows, nested sessions included, and fold on their own.
-- Archiving a row archives its agent and leaves the workspace. Clean up worktree removes the workspace with its worktree folder, after asking; it is unavailable while something there is running.
+- Workspace group archive confirms before it archives the workspace. Agent archive follows the agent lifecycle. Archiving a Paseo worktree workspace can remove its folder.
 - Hide a project from the Tree Sidebar and bring it back from Hidden projects; nothing in Paseo changes. Remove from Paseo (projects on this plugin's host) archives the project's sessions, stopping running ones, closes its terminals and removes the project from Paseo. Folders and files on disk stay.
 - Chats that belong to no project live in General, drawn like any project with the same rows, menus and pins. It sits last until you move it, and its quiet chats fold into its Inactive group. New chats start from its + button. Settings can turn General off: it is then not shown and `~/.paseo-chat` is not created.
 
@@ -26,7 +26,6 @@ Turn it on under Settings, Sidebar, Sidebar view, Tree Sidebar. Lineage comes fi
 Requires Paseo 0.16.1 or later. Only the tree needs to be turned on (see above).
 
 - Worktree badges need `git` on the daemon host and are left out without it.
-- To switch from Atrium, install Tree Sidebar, choose it as the sidebar view, then disable Atrium.
 
 The sidebar is available in English and Simplified Chinese, following the app language; other languages show English.
 
@@ -53,6 +52,6 @@ None of its own. It reads sessions, workspaces and projects through the Paseo pl
 
 **Files it writes**
 
-- `~/.paseo/tree-sidebar/project-order.json` (or under `$PASEO_HOME`) stores project and session order and `hiddenProjects`, a list of host and project IDs. If the file does not exist yet, the copy saved under an earlier name in the same daemon home (`atrium/`, then `nested-agents/`) is copied once; the old file is left in place.
-- `~/.paseo/tree-sidebar/sidebar-state.json` (or under `$PASEO_HOME`) stores which rows and projects are folded or open, rows pinned within their level, and rows pinned to the top (agent references: host and agent IDs). Pins to the top saved by 0.8.1 and earlier in agent metadata (`tree-sidebar.pinnedAt`, or `atrium.pinnedAt`) move here once, and the key is then removed from those agents.
+- `$PASEO_HOME/tree-sidebar-ws/project-order.json` stores project and session order and hidden project IDs.
+- `$PASEO_HOME/tree-sidebar-ws/sidebar-state.json` stores expanded and collapsed rows, level pins and agent top pins. Workspace top pins use Paseo’s workspace state.
 - The `~/.paseo-chat` folder for General chats (not created while General is turned off).

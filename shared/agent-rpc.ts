@@ -11,7 +11,7 @@ export const MAX_AGENT_NAME_LENGTH = 80;
  * server runs the CLI. Other hosts' agents are refused rather than renamed on the wrong daemon.
  */
 export const renameAgent = defineRpc({
-  name: "agent.rename",
+  name: "tree-sidebar-ws.agent.rename",
   input: z.object({
     agentId: z.string().min(1).max(256),
     hostId: projectHostIdSchema,
@@ -25,7 +25,7 @@ export const renameAgent = defineRpc({
  * for it, so the server talks to its own daemon. Other hosts' agents are left alone: `done` false.
  */
 export const markAgentsRead = defineRpc({
-  name: "agent.mark-read",
+  name: "tree-sidebar-ws.agent.mark-read",
   input: z.object({
     hostId: projectHostIdSchema,
     agentIds: z.array(z.string().min(1).max(256)).min(1).max(500),
@@ -33,16 +33,11 @@ export const markAgentsRead = defineRpc({
   output: z.object({ done: z.boolean() }),
 });
 
-/**
- * Agent metadata key under which the sidebar kept when an agent was pinned (ISO time), before
- * 0.8.2. Pins now live in the sidebar state; the server moves these once and clears them.
- */
-export const AGENT_PINNED_AT = "tree-sidebar.pinnedAt";
-/** The same, written when the plugin was named Atrium. */
-export const LEGACY_AGENT_PINNED_AT = "atrium.pinnedAt";
+// Only read or clear metadata owned by this installation.
+export const AGENT_PINNED_AT = "tree-sidebar-ws.pinnedAt";
 
 const pinTime = (value: unknown): string | null => (typeof value === "string" && value.length > 0 ? value : null);
 
 export function agentPinnedAt(metadata: Readonly<Record<string, unknown>> | null | undefined): string | null {
-  return pinTime(metadata?.[AGENT_PINNED_AT]) ?? pinTime(metadata?.[LEGACY_AGENT_PINNED_AT]);
+  return pinTime(metadata?.[AGENT_PINNED_AT]);
 }

@@ -41,7 +41,7 @@ function WorktreeRowBadge({ workspaceId, host }: PluginWorkspaceRowBadgeItemProp
 export function registerWorktreeBadge(client: PluginClientContext): () => void {
   try {
     const remove = client.addWorkspaceRowBadgeItem({
-      id: "worktree",
+      id: "tree-sidebar-ws-worktree",
       title: sidebarText.message("worktreeBadgeItem"),
       icon: "FolderGit2",
       Component: WorktreeRowBadge,
@@ -50,7 +50,7 @@ export function registerWorktreeBadge(client: PluginClientContext): () => void {
       void remove();
     };
   } catch (error) {
-    console.warn("[tree-sidebar] worktree badge not registered", error);
+    console.warn("[tree-sidebar-ws] worktree badge not registered", error);
     return () => {};
   }
 }

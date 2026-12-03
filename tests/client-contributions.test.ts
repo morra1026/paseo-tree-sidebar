@@ -67,12 +67,12 @@ describe("contributed ids follow the app's rule (R-1)", () => {
     const { client, contributions } = fakeClient();
     loadEntry()(client);
     const idsOf = (method: string) => contributions.filter((c) => c.method === method).map((c) => c.value).sort();
-    assert.deepEqual(idsOf("addSidebarView"), ["tree-sidebar"]);
-    assert.deepEqual(idsOf("addSettingsScreen"), ["tree-sidebar-settings"]);
+    assert.deepEqual(idsOf("addSidebarView"), ["tree-sidebar-ws"]);
+    assert.deepEqual(idsOf("addSettingsScreen"), ["tree-sidebar-ws-settings"]);
     assert.deepEqual(idsOf("addScreen"), []);
     assert.deepEqual(idsOf("addSidebarHeaderItem"), []);
     assert.deepEqual(idsOf("addSlashCommand"), []);
-    assert.deepEqual(idsOf("addWorkspaceRowBadgeItem"), ["worktree"]);
+    assert.deepEqual(idsOf("addWorkspaceRowBadgeItem"), ["tree-sidebar-ws-worktree"]);
     assert.deepEqual(idsOf("addCommandCenterItem"), []);
   });
 
@@ -118,7 +118,7 @@ describe("the optional worktree badge cannot take the client down (R-1, 6d13626)
   test("an invalid badge id alone would be refused by the host, and is swallowed the same way", () => {
     const { client, contributions } = fakeClient({ refuse: (method) => method === "addWorkspaceRowBadgeItem" });
     loadEntry()(client);
-    assert.ok(contributions.some((c) => c.method === "addSidebarView" && c.value === "tree-sidebar"));
+    assert.ok(contributions.some((c) => c.method === "addSidebarView" && c.value === "tree-sidebar-ws"));
   });
 
   test("the other registrations are NOT shielded: an invalid id elsewhere still fails loudly", () => {

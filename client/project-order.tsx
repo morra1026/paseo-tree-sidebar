@@ -10,7 +10,7 @@ import type { HiddenProject } from "../shared/project-rpc";
 import { ROW, type Palette } from "./look";
 import { sidebarText } from "./sidebar-strings";
 
-export const PROJECT_ORDER_KEY = ["projectOrder", 2] as const;
+export const PROJECT_ORDER_KEY = ["tree-sidebar-ws", "projectOrder", 2] as const;
 const KEY = PROJECT_ORDER_KEY;
 const NONE: readonly string[] = [];
 const NO_NODES: NodeOrders = {};

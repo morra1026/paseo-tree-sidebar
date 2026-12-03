@@ -58,7 +58,7 @@ export function useWorktrees(
   }, [enabled, externalCwds, byCwd, byDirectory]);
   const cwdsKey = cwds.join("\n");
   const query = useQuery({
-    queryKey: ["tree-sidebar", "worktrees", ownHost, cwdsKey],
+    queryKey: ["tree-sidebar-ws", "worktrees", ownHost, cwdsKey],
     queryFn: async () => {
       const found = new Map<string, Extract<WorktreeInfo, { kind: "git" }>>();
       if (ownHost === null) return found;

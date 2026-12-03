@@ -7,6 +7,8 @@ features or behavior changes go in a minor release (0.2.0).
 
 ## [Unreleased]
 
+- Forked v0.12.0 as `tree-sidebar-ws`. Added the default-on `groupByWorkspace` layout, isolated preferences and registrations, and enabled Windows CLI discovery and execution.
+
 ## [0.12.0] - 2026-12-03
 
 ### Added

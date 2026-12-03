@@ -80,6 +80,7 @@ export const sidebarSettingsSchema = z.object({
   selectionStyle: z.enum(["accent-bar", "accent-fill", "neutral"]).default("accent-bar"),
   boldActiveTitle: z.boolean().default(true),
   keepActiveVisibleWhenCollapsed: z.boolean().default(true),
+  groupByWorkspace: z.boolean().default(true),
   defaultCollapseSubagents: z.boolean().default(true),
   sortMode: z.enum(["last_prompt", "last_activity", "manual"]).default("last_prompt"),
   showHostHeaders: z.boolean().default(false),
@@ -103,7 +104,7 @@ export type SidebarSettings = z.infer<typeof sidebarSettingsSchema>;
 export const DEFAULT_SIDEBAR_SETTINGS: SidebarSettings = sidebarSettingsSchema.parse({});
 
 export const sidebarSettings = defineSettings({
-  id: "sidebar",
+  id: "tree-sidebar-ws-sidebar",
   scope: "host",
   version: 1,
   schema: sidebarSettingsSchema,

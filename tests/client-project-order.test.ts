@@ -5,7 +5,7 @@ import * as orderRpc from "../shared/project-order.ts";
 import { createReact, loadClient, plain } from "./helpers/client-sandbox.ts";
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
-const KEY = ["projectOrder", 2];
+const KEY = ["tree-sidebar-ws", "projectOrder", 2];
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 const H1 = { hostId: "srv_a", projectId: "h1" };
 
@@ -59,7 +59,7 @@ describe("useProjectOrder: a failed save undoes only what it changed", () => {
   test("save shows the new order at once and sends exactly it", () => {
     hook().tree().save(["b", "a"]);
     assert.deepEqual(plain(cache.order), ["b", "a"]);
-    assert.deepEqual(plain(sends.map((s) => [s.rpc, s.input])), [["project.order.set", { order: ["b", "a"] }]]);
+    assert.deepEqual(plain(sends.map((s) => [s.rpc, s.input])), [["tree-sidebar-ws.project.order.set", { order: ["b", "a"] }]]);
   });
 
   test("a successful save leaves the cache alone: no rollback, no refetch, no toast", async () => {

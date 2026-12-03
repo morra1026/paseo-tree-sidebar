@@ -15,6 +15,7 @@ import {
 import { DragItem } from "./row";
 import { runningFoldKeys, useRunning, RunningRow, RunningMoreRow } from "./running";
 import { WorkspaceRow, AgentRow } from "./session-rows";
+import { PointerRow } from "./pointer";
 
 /** `place`: the workspace the parent row lives in, so a row names its own only when it differs. */
 export const Node = memo(function Node({
@@ -35,7 +36,8 @@ export const Node = memo(function Node({
   trailLast: boolean;
   ctx: Ctx;
 }) {
-  const hasChildren = node.children.length > 0;
+  const pointers = node.kind === "workspace" ? node.pointers : undefined;
+  const hasChildren = node.children.length > 0 || (pointers?.length ?? 0) > 0;
   const open = ctx.isNodeOpen(node.key, hasChildren);
   const visibleChildren = visibleChildrenForNode(
     node,
@@ -43,6 +45,7 @@ export const Node = memo(function Node({
     ctx.activePath,
     ctx.settings.keepActiveVisibleWhenCollapsed,
   );
+  const visiblePointers = open ? pointers : undefined;
   const lane = ctx.lane(node.key);
   const here = node.kind === "workspace" ? node.key : (ctx.agentWorkspace.get(node.key) ?? place);
   const trail = useMemo<Trail>(() => ({ continues: trailContinues, last: trailLast }), [trailContinues, trailLast]);
@@ -111,9 +114,17 @@ export const Node = memo(function Node({
           depth={depth + 1}
           place={here}
           trailContinues={childContinues}
-          trailLast={i === visibleChildren.length - 1}
+          trailLast={i === visibleChildren.length - 1 && !visiblePointers?.length}
           ctx={ctx}
         />
+      ))}
+      {visiblePointers?.map((pointer, i) => (
+        <TrailContext.Provider
+          key={pointer.key}
+          value={{ continues: childContinues, last: i === visiblePointers.length - 1 }}
+        >
+          <PointerRow pointer={pointer} scope={node.key} depth={depth + 1} ctx={ctx} />
+        </TrailContext.Provider>
       ))}
     </DragItem>
   );

@@ -1,8 +1,8 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
-import { adoptLegacyFile, dataFile, legacyDataFiles } from "./core/data-dir.ts";
+import { dataFile } from "./core/data-dir.ts";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
-import { agentPinnedAt, AGENT_PINNED_AT, LEGACY_AGENT_PINNED_AT } from "../shared/agent-rpc";
+import { agentPinnedAt, AGENT_PINNED_AT } from "../shared/agent-rpc";
 import { ownHostId } from "./core/host-id.ts";
 import {
   EMPTY_COLLAPSE_STATE,
@@ -23,20 +23,11 @@ export interface SidebarStateStore {
   update(change: (current: SidebarCollapseState) => Promise<SidebarCollapseState | null>): Promise<SidebarCollapseState>;
 }
 
-/** `legacy`: files from the plugin's earlier names, adopted when `filePath` does not exist yet. */
-export function createSidebarStateStore(
-  filePath = DEFAULT_FILE,
-  legacy: readonly string[] = filePath === DEFAULT_FILE ? legacyDataFiles("sidebar-state.json") : [],
-): SidebarStateStore {
+export function createSidebarStateStore(filePath = DEFAULT_FILE): SidebarStateStore {
   let writes = 0;
   let queue: Promise<unknown> = Promise.resolve();
-  let adopted: Promise<void> | undefined;
-
-  // Adopt an earlier name's file before the first read or write, so a write cannot shadow it.
-  const adopt = () => (adopted ??= adoptLegacyFile(filePath, legacy).catch(() => {}));
 
   async function read(): Promise<SidebarCollapseState> {
-    await adopt();
     try {
       const raw = JSON.parse(await readFile(filePath, "utf8")) as unknown;
       const parsed = SidebarCollapseStateSchema.safeParse(raw);
@@ -47,7 +38,6 @@ export function createSidebarStateStore(
   }
 
   async function writeNow(next: SidebarCollapseState): Promise<SidebarCollapseState> {
-    await adopt();
     const normalized = normalizeCollapseState(next);
     await mkdir(dirname(filePath), { recursive: true });
     const tmp = `${filePath}.${process.pid}.${++writes}.tmp`;
@@ -127,7 +117,7 @@ async function moveAgentMetadataPins(store: SidebarStateStore, paseo: PaseoApi |
     // Best effort: nothing reads these keys any more.
     void paseo.agents
       .ref(pin.id)
-      .setMetadata({ [AGENT_PINNED_AT]: null, [LEGACY_AGENT_PINNED_AT]: null })
+      .setMetadata({ [AGENT_PINNED_AT]: null })
       .catch(() => {});
   }
   return next;
