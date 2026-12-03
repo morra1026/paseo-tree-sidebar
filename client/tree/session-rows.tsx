@@ -8,6 +8,7 @@ import { type Lane, type TreeNode } from "../../shared/tree";
 import { shownBranches } from "../../shared/sidebar-perf";
 import { worktreeBadge, worktreeColor, type Palette, type WorktreeBadgeSpec } from "../look";
 import { shortCount } from "../../shared/sidebar-logic";
+import { move } from "../../shared/project-order";
 import { CardDiff, CardLine, CardTitle } from "./hover-card";
 import {
   ProviderMark,
@@ -30,7 +31,7 @@ import { useKeyed } from "../keyed-store";
 import { type ContextMenuItem } from "../sidebar/context-menu";
 import { extText } from "../sidebar/ext-strings";
 import { workspaceCustomTitle, workspaceRowLabel } from "../workspace-naming";
-import { type BranchBelow, type Ctx, type RunningBadge } from "./context";
+import { type BranchBelow, type Ctx, type RunningBadge, type WorkspaceOrderScope } from "./context";
 import {
   ForeignProjectChip,
   PinnedProjectChip,
@@ -87,6 +88,7 @@ export const WorkspaceRow = memo(function WorkspaceRow({
   open,
   lane,
   runningBadge,
+  workspaceOrder,
   ctx,
 }: {
   node: Extract<TreeNode, { kind: "workspace" }>;
@@ -95,6 +97,7 @@ export const WorkspaceRow = memo(function WorkspaceRow({
   /** Null with no badge. When it joins the row above, the badge shrinks to its icon on the title line. */
   lane: Lane | null;
   runningBadge: RunningBadge | null;
+  workspaceOrder?: WorkspaceOrderScope;
   ctx: Ctx;
 }) {
   const reference = ctx.workspaceRefs.get(node.key);
@@ -290,6 +293,27 @@ export const WorkspaceRow = memo(function WorkspaceRow({
       },
       levelPinItem(node.key, ctx, te),
     ];
+    if (workspaceOrder) {
+      const { projectKey, keys } = workspaceOrder;
+      const index = keys.indexOf(node.key);
+      items.push(
+        {
+          id: "move-up",
+          label: t("moveUp"),
+          icon: "ArrowUp",
+          separatorBefore: true,
+          disabled: index <= 0,
+          onPress: () => ctx.saveWorkspaceOrder(projectKey, move(keys, [], node.key, -1)),
+        },
+        {
+          id: "move-down",
+          label: t("moveDown"),
+          icon: "ArrowDown",
+          disabled: index >= keys.length - 1,
+          onPress: () => ctx.saveWorkspaceOrder(projectKey, move(keys, [], node.key, 1)),
+        },
+      );
+    }
     const unread = ctx.unreadUnder(node.key);
     if (unread.length > 0) {
       items.push({

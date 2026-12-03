@@ -16,6 +16,7 @@ Upstream agent-first layout:
 - **Tidy up in one go.** Inactive groups fold whole workspace groups based on their newest agent activity. Empty workspaces stay in the main list.
 - **Worktree badges** show the branch and worktree folder of each session, one color per worktree.
 - **Pins, drag to reorder, rename, archive, hide projects**, and a General project for chats outside any project.
+- In **Manual** sort mode, drag workspace groups within a project or use **Move up** and **Move down** from the row menu (long-press on mobile). The daemon shares the saved order across clients, and new workspaces follow the saved ones.
 
 English and Simplified Chinese. The full description is in [OVERVIEW.md](OVERVIEW.md) ([中文](OVERVIEW.zh-CN.md)).
 

@@ -52,6 +52,7 @@ import {
   orderTree,
   placeAt,
   projectOrderKey,
+  reorderWorkspaces,
   rootsGroup,
   sectionByHost,
   upgradeOrder,
@@ -397,11 +398,13 @@ export function NestedSidebar(view: PluginSidebarViewProps) {
     () => upgradeOrder(order.saved, [...projectRoot.values()].map((v) => ({ key: v.orderKey, root: v.root }))),
     [order.saved, projectRoot],
   );
-  const rootGroup = useCallback((projectKey: string) => rootsGroup(rootOf(projectKey)), [rootOf]);
+  const grouped = settings.groupByWorkspace;
+  const rootGroup = useCallback((projectKey: string) => rootsGroup(rootOf(projectKey), grouped), [rootOf, grouped]);
   const nodeOrders = useCallback(
-    (projectKey: string) =>
-      nodesFor(order.nodes, rootGroup(projectKey), rootsGroup(projectRoot.get(projectKey)?.root ?? projectKey)),
-    [order.nodes, rootGroup, projectRoot],
+    (projectKey: string) => grouped
+      ? order.nodes
+      : nodesFor(order.nodes, rootGroup(projectKey), rootsGroup(projectRoot.get(projectKey)?.root ?? projectKey)),
+    [grouped, order.nodes, rootGroup, projectRoot],
   );
 
   const collapse = useSidebarCollapse(settings.defaultCollapseSubagents, settings.groupByWorkspace ? workspaceRefs : null);
@@ -472,13 +475,13 @@ export function NestedSidebar(view: PluginSidebarViewProps) {
       ...b,
       roots:
         settings.sortMode === "manual"
-          ? orderTree(b.roots, rootGroup(b.projectKey), nodeOrders(b.projectKey))
+          ? orderTree(b.roots, rootGroup(b.projectKey), nodeOrders(b.projectKey), grouped)
           : sortTreeNodesByMode(b.roots, settings.sortMode, nodeMeta),
     })).map((b) => ({ ...b, roots: hoistLevelPins(b.roots, levelPinOrder, settings.sortMode === "manual") }));
     if (!hostSections) return ordered;
     // Hosts in the app's order, a host it no longer lists last; projects keep their order inside.
     return sectionByHost(ordered, (b) => hostOf(b.projectKey), hosts.map((h) => h.serverId));
-  }, [allBlocks, projectRefs, hiddenKeys, savedOrder, rootOf, rootGroup, nodeOrders, hostSections, hosts, hostOf, settings.sortMode, nodeMeta, levelPinOrder, chatOrderKeys, settings.showGeneral, isChatProject]);
+  }, [allBlocks, projectRefs, hiddenKeys, savedOrder, rootOf, rootGroup, nodeOrders, grouped, hostSections, hosts, hostOf, settings.sortMode, nodeMeta, levelPinOrder, chatOrderKeys, settings.showGeneral, isChatProject]);
 
   // A project's top row pinned to the pinned section is drawn only there (with its nested rows);
   // nested rows stay under their parent, where the lineage is. `fullBlocks` keeps every row for the
@@ -532,6 +535,17 @@ export function NestedSidebar(view: PluginSidebarViewProps) {
       order.save(reorderSection(baseOrder, move(shown, sectionSaved(baseOrder, host), rootOf(key), delta), host, hiddenRoots));
     },
     [sectionOf, hostOf, order, baseOrder, rootOf, hiddenRoots],
+  );
+  const saveWorkspaceOrder = useCallback(
+    (projectKey: string, keys: readonly string[]) => {
+      if (!grouped || !canDragSessions) return;
+      const project = allBlocks.find((block) => block.projectKey === projectKey);
+      if (!project) return;
+      const group = rootGroup(projectKey);
+      const next = reorderWorkspaces(project.roots, order.nodes[group] ?? [], keys);
+      order.saveNodes(group, next);
+    },
+    [grouped, canDragSessions, allBlocks, rootGroup, order],
   );
   const projectsGroupOf = useCallback((projectKey: string) => projectsGroup(hostOf(projectKey)), [hostOf]);
 
@@ -658,12 +672,14 @@ export function NestedSidebar(view: PluginSidebarViewProps) {
         const host = hostOf(target.key);
         const next = placeAt(shown.map(rootOf), sectionSaved(baseOrder, host), rootOf(target.key), land.at);
         order.save(reorderSection(baseOrder, next, host, hiddenRoots));
+      } else if (target.workspaceProject !== undefined) {
+        saveWorkspaceOrder(target.workspaceProject, placeAt(shown, [], target.key, land.at));
       } else {
         // Only the children shown now: archived sessions do not come back, so they need no place.
         order.saveNodes(target.group, placeAt(shown, [], target.key, land.at));
       }
     },
-    [landing, hostOf, order, baseOrder, rootOf, hiddenRoots, stopTimer],
+    [landing, hostOf, order, baseOrder, rootOf, hiddenRoots, saveWorkspaceOrder, stopTimer],
   );
   const dropMark = useMemo((): DropMark | null => {
     if (!drag) return null;
@@ -1107,6 +1123,7 @@ export function NestedSidebar(view: PluginSidebarViewProps) {
       pressed,
       guard,
       rootGroup,
+      saveWorkspaceOrder,
       selectionActive,
       pinnedScope: false,
       selectedCount,
@@ -1171,6 +1188,7 @@ export function NestedSidebar(view: PluginSidebarViewProps) {
       pressed,
       guard,
       rootGroup,
+      saveWorkspaceOrder,
       selectionActive,
       selectedCount,
       isSelected,

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { getProjectOrder, setProjectOrder } from "../shared/project-order.ts";
+import { getProjectOrder, projectOrderKey, rootsGroup, setNodeOrder, setProjectOrder } from "../shared/project-order.ts";
 
 const oldData = '{"order":["old"],"nodes":{"group":["child"]}}';
 const newData = '{"order":["new"],"nodes":{}}';
@@ -63,6 +63,34 @@ test("project order: a file with hiddenProjects keeps it through reads and order
     assert.deepEqual(JSON.parse(await readFile(current, "utf8")), { order: ["n"], nodes: {}, hiddenProjects: hidden });
     // An older client's schema default: output parsing fills in [] when the field is absent.
     assert.deepEqual(getProjectOrder.output.parse({ order: [], nodes: {} }).hiddenProjects, []);
+  } finally {
+    if (previous === undefined) delete process.env.PASEO_HOME;
+    else process.env.PASEO_HOME = previous;
+    await rm(home, { recursive: true, force: true });
+  }
+});
+
+test("workspace order round-trips through the existing daemon store beside older session orders", async () => {
+  const home = await mkdtemp(join(tmpdir(), "tree-sidebar-workspace-order-"));
+  const previous = process.env.PASEO_HOME;
+  process.env.PASEO_HOME = home;
+  try {
+    const current = join(home, "tree-sidebar-ws", "project-order.json");
+    const project = projectOrderKey("local", "/repo");
+    const sessionGroup = rootsGroup(project);
+    const workspaceGroup = rootsGroup(project, true);
+    const legacy = { order: [project], nodes: { [sessionGroup]: ["a", "b"], a: ["child"] } };
+    await mkdir(join(home, "tree-sidebar-ws"));
+    await writeFile(current, JSON.stringify(legacy));
+
+    const { registerProjectOrder } = await import(`../server/project-order.ts?scenario=${"workspaces"}`);
+    const handlers = new Map();
+    registerProjectOrder({ handle: (rpc: unknown, handler: unknown) => handlers.set(rpc, handler) } as never);
+    await handlers.get(setNodeOrder)(setNodeOrder.input.parse({ group: workspaceGroup, order: ["b", "a"] }));
+
+    const expected = { ...legacy, nodes: { ...legacy.nodes, [workspaceGroup]: ["b", "a"] }, hiddenProjects: [] };
+    assert.deepEqual(getProjectOrder.output.parse(await handlers.get(getProjectOrder)({})), expected);
+    assert.deepEqual(JSON.parse(await readFile(current, "utf8")), expected);
   } finally {
     if (previous === undefined) delete process.env.PASEO_HOME;
     else process.env.PASEO_HOME = previous;

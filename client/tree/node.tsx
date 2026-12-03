@@ -8,6 +8,7 @@ import {
   EMPTY_LAST_TRAIL,
   TrailContext,
   DragTargetContext,
+  type WorkspaceOrderScope,
   type Ctx,
   PINNED_GROUP,
   type RunningBadge,
@@ -25,6 +26,7 @@ export const Node = memo(function Node({
   place,
   trailContinues,
   trailLast,
+  workspaceOrder,
   ctx,
 }: {
   node: TreeNode;
@@ -34,6 +36,7 @@ export const Node = memo(function Node({
   place: string | null;
   trailContinues: readonly boolean[];
   trailLast: boolean;
+  workspaceOrder?: WorkspaceOrderScope;
   ctx: Ctx;
 }) {
   const pointers = node.kind === "workspace" ? node.pointers : undefined;
@@ -50,7 +53,8 @@ export const Node = memo(function Node({
   const here = node.kind === "workspace" ? node.key : (ctx.agentWorkspace.get(node.key) ?? place);
   const trail = useMemo<Trail>(() => ({ continues: trailContinues, last: trailLast }), [trailContinues, trailLast]);
   const childContinues = useMemo(() => [...trailContinues, !trailLast], [trailContinues, trailLast]);
-  const target = useMemo(() => ({ group, key: node.key }), [group, node.key]);
+  const workspaceProject = workspaceOrder?.projectKey;
+  const target = useMemo(() => ({ group, key: node.key, workspaceProject }), [group, node.key, workspaceProject]);
   const runningRef = node.kind === "agent" ? ctx.agentRefs.get(node.key) : node.agentKey ? ctx.agentRefs.get(node.agentKey) : undefined;
   const running = useRunning(runningRef ?? null, ctx);
   const [showAllRunning, setShowAllRunning] = useState(false);
@@ -85,7 +89,7 @@ export const Node = memo(function Node({
       <TrailContext.Provider value={trail}>
         <DragTargetContext.Provider value={target}>
           {node.kind === "workspace" ? (
-            <WorkspaceRow node={node} depth={depth} open={open} lane={lane} runningBadge={runningBadge} ctx={ctx} />
+            <WorkspaceRow node={node} depth={depth} open={open} lane={lane} runningBadge={runningBadge} workspaceOrder={workspaceOrder} ctx={ctx} />
           ) : (
             <AgentRow node={node} depth={depth} open={open} away={here !== place ? here : null} lane={lane} runningBadge={runningBadge} ctx={ctx} />
           )}
