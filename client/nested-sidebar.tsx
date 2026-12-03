@@ -136,7 +136,7 @@ const visibleAgent = (a: PluginAgentSnapshot) => !a.background;
 
 export function NestedSidebar(view: PluginSidebarViewProps) {
   // The free chat folder is a project like the others, drawn as "General" (see `isChatProject`).
-  const { settings } = useSidebarSettingsValues();
+  const { settings, patch, ready, saving } = useSidebarSettingsValues();
   const chatDir = useChatDir(settings.showGeneral);
   const pendingPermissions = usePendingPermissions();
   const hasPendingPermission = useCallback(
@@ -1064,6 +1064,9 @@ export function NestedSidebar(view: PluginSidebarViewProps) {
       p,
       g,
       settings,
+      toggleWorkspaceGrouping: ready && !saving
+        ? () => { void patch("groupByWorkspace", !settings.groupByWorkspace); }
+        : null,
       activePath,
       compact: view.layout.compact,
       workspaceRefs,
@@ -1129,6 +1132,9 @@ export function NestedSidebar(view: PluginSidebarViewProps) {
       p,
       g,
       settings,
+      patch,
+      ready,
+      saving,
       activePath,
       workspaceRefs,
       projectRefs,

@@ -108,6 +108,7 @@ export interface Ctx {
   p: Palette;
   g: SidebarGeometry;
   settings: SidebarSettings;
+  toggleWorkspaceGrouping: (() => void) | null;
   activePath: ActivePath;
   compact: boolean;
   workspaceRefs: ReadonlyMap<string, WorkspaceRef>;
