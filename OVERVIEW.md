@@ -27,7 +27,7 @@ Requires Paseo 0.16.1 or later. Only the tree needs to be turned on (see above).
 
 - Worktree badges need `git` on the daemon host and are left out without it.
 
-The sidebar is available in English and Simplified Chinese, following the app language; other languages show English.
+The sidebar follows the app language and supports English, Simplified Chinese, and Korean. Other app languages show English.
 
 ## Data access and limits
 

@@ -5,7 +5,7 @@ import { join, relative } from "node:path";
 import ts from "typescript";
 
 const root = new URL("../client/", import.meta.url).pathname;
-const resources = new Set(["sidebar-strings.ts", "chat-strings.ts"]);
+const resources = new Set(["sidebar-strings.ts", "chat-strings.ts", join("sidebar", "ext-strings.ts")]);
 
 async function files(dir: string): Promise<string[]> {
   const entries = await readdir(dir, { withFileTypes: true });
