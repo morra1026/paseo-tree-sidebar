@@ -285,6 +285,13 @@ export const ProjectRow = memo(function ProjectRow({
       icon: open ? "ChevronUp" : "ChevronDown",
       onPress: () => ctx.toggleProject(reference.key),
     },
+    {
+      id: "group-by-workspace",
+      label: te("groupByWorkspace"),
+      checked: ctx.settings.groupByWorkspace,
+      disabled: ctx.toggleWorkspaceGrouping === null,
+      onPress: () => ctx.toggleWorkspaceGrouping?.(),
+    },
     ...markReadItem(ctx.unreadInProject(reference.key), ctx, t),
     {
       id: "copy-path",

@@ -2,7 +2,7 @@
 
 Local fork of NightWatcher314/tree-sidebar v0.12.0 for [Paseo](https://paseo.sh). The sidebar shows projects, workspace groups, and agent trees. Workspaces with zero or one agent get their own rows. Sub-agents stay below their parents and leave pointers in their own workspace when needed.
 
-In the plugin settings, **Group by workspace** (`groupByWorkspace`) defaults to on. Turn it off for the original agent-first layout. Select **Tree Sidebar (Workspaces)** under **Settings > Sidebar > Sidebar view**.
+In the plugin settings, **Group by workspace** (`groupByWorkspace`) defaults to on. Turn it off for the original agent-first layout. Use **Group by workspace** in the project header menu (right-click or long press on compact layouts), or run **Toggle workspace grouping** in the Command Center. Select **Tree Sidebar (Workspaces)** under **Settings > Sidebar > Sidebar view**.
 
 Upstream agent-first layout:
 
