@@ -14,11 +14,11 @@ export const projectVisibilityInputSchema = z.object({
   hostId: projectHostIdSchema.optional(),
 });
 const visibilityOutput = z.object({ ok: z.literal(true), hiddenProjects: z.array(hiddenProjectSchema) });
-export const hideProject = defineRpc({ name: "project.hide", input: projectVisibilityInputSchema, output: visibilityOutput });
-export const unhideProject = defineRpc({ name: "project.unhide", input: projectVisibilityInputSchema, output: visibilityOutput });
+export const hideProject = defineRpc({ name: "tree-sidebar-ws.project.hide", input: projectVisibilityInputSchema, output: visibilityOutput });
+export const unhideProject = defineRpc({ name: "tree-sidebar-ws.project.unhide", input: projectVisibilityInputSchema, output: visibilityOutput });
 
 /** @deprecated Use hideProject. Kept as a safe sidebar-hide alias for older clients. */
-export const removeProject = defineRpc({ name: "project.remove", input: projectVisibilityInputSchema, output: visibilityOutput });
+export const removeProject = defineRpc({ name: "tree-sidebar-ws.project.remove", input: projectVisibilityInputSchema, output: visibilityOutput });
 
 /**
  * Removes the project from Paseo itself, as Paseo's own "Remove project" does: its sessions are
@@ -26,7 +26,7 @@ export const removeProject = defineRpc({ name: "project.remove", input: projectV
  * disk stay. Only projects on this plugin's own host; it also drops the project from the hidden list.
  */
 export const deleteProject = defineRpc({
-  name: "project.delete",
+  name: "tree-sidebar-ws.project.delete",
   input: z.object({ projectId: z.string().min(1), hostId: projectHostIdSchema }),
   output: z.object({
     ok: z.literal(true),
@@ -86,7 +86,7 @@ export function checkoutKey(hostId: string, info: Extract<WorktreeInfo, { kind: 
 }
 
 export const projectWorktrees = defineRpc({
-  name: "project.worktrees",
+  name: "tree-sidebar-ws.project.worktrees",
   input: projectWorktreesInputSchema,
   output: projectWorktreesOutputSchema,
 });

@@ -2,6 +2,8 @@ Tree Sidebar 面向在 Paseo 中同时运行多个编程代理（例如 Claude C
 
 ## 代理树侧边栏
 
+在插件设置、项目标题菜单或命令中心切换“按工作区分组”，即可按工作区显示代理树。此选项默认开启。工作区行可打开对应工作区，并显示标题、改动统计和置顶状态。子代理仍显示在父代理下，可从其所属工作区跳转。手动排序时，可拖动工作区行，或使用行菜单中的“上移”和“下移”。工作区顺序与会话顺序分别保存。
+
 在“设置 → 侧边栏 → 侧边栏视图”中选择 Tree Sidebar 即可启用。以血缘为主：子代理按任意层级显示在启动它们的代理之下，即使它们运行在别的 worktree 或别的项目里。每一行会显示提供方，以及代理是在运行、等待权限确认还是已失败。
 
 - 工作区行代表其中的第一个代理；同一工作区里其他顶层代理各占一行。行上会显示该工作区打开的终端和脚本数量（点一下即可打开），以及它的改动统计。
@@ -54,6 +56,6 @@ Tree Sidebar 运行在守护进程所在的主机上，使用你的用户权限�
 
 **写入的文件**
 
-- `~/.paseo/tree-sidebar/project-order.json`（或 `$PASEO_HOME` 下的对应位置），保存项目和会话的顺序，以及 `hiddenProjects`（主机和项目 ID 的列表）。如果它尚不存在，会把同一守护进程 home 下旧名字保存的副本（先找 `atrium/`，再找 `nested-agents/`）复制过来一次；旧文件保留不动。
-- `~/.paseo/tree-sidebar/sidebar-state.json`（或 `$PASEO_HOME` 下的对应位置），保存哪些行和项目折叠或展开、在当前层级置顶的行，以及置顶到顶部的行（agent 引用：主机和 agent ID）。0.8.1 及更早版本保存在 agent 元数据中的顶部置顶（`tree-sidebar.pinnedAt` 或 `atrium.pinnedAt`）会一次性迁移到这里，之后从这些 agent 上删除该键。
+- `~/.paseo/tree-sidebar-ws/project-order.json`（或 `$PASEO_HOME` 下的对应位置），保存项目和会话的顺序，以及 `hiddenProjects`（主机和项目 ID 的列表）。工作区顺序与会话顺序分别保存。
+- `~/.paseo/tree-sidebar-ws/sidebar-state.json`（或 `$PASEO_HOME` 下的对应位置），保存哪些行和项目折叠或展开、在当前层级置顶的行，以及置顶到顶部的行（agent 引用：主机和 agent ID）。沿用 Workspaces 分支的存储位置和格式。
 - `~/.paseo-chat` 文件夹，用于“通用”聊天（关闭“通用”时不会创建）。

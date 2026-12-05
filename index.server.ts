@@ -11,13 +11,16 @@ import { registerSidebarState } from "./server/sidebar-state";
 
 export default function contribute(server: PluginServerContext) {
   const daemon = createLocalDaemonPool();
-  server.registerSettings(sidebarSettings);
+  const settings = server.registerSettings(sidebarSettings);
   registerChat(server);
   registerAgent(server, daemon);
   registerProject(server, daemon);
   registerProjectOrder(server);
   registerRetitle(server);
-  const stopTitleFollow = registerTitleFollow(server, daemon);
+  const stopTitleFollow = registerTitleFollow(server, daemon, async () => {
+    const state = await settings.read();
+    return state.status !== "ready" || !state.values.groupByWorkspace;
+  });
   registerSidebarState(server);
   return () => {
     stopTitleFollow();

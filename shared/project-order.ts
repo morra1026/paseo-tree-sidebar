@@ -14,27 +14,28 @@ const NodeOrders = z.record(z.string().min(1), Order);
 export type NodeOrders = Readonly<Record<string, readonly string[]>>;
 
 export const getProjectOrder = defineRpc({
-  name: "project.order.get",
+  name: "tree-sidebar-ws.project.order.get",
   input: z.object({}),
   output: z.object({ order: Order, nodes: NodeOrders, hiddenProjects: z.array(hiddenProjectSchema).default([]) }),
 });
 
 /** Sets the order of one parent's children; an empty order goes back to the default. */
 export const setNodeOrder = defineRpc({
-  name: "project.order.nodes.set",
+  name: "tree-sidebar-ws.project.order.nodes.set",
   input: z.object({ group: z.string().min(1), order: Order }),
   output: z.object({ ok: z.literal(true) }),
 });
 
 /** Drops saved child orders whose parent session was archived. */
 export const pruneNodeOrders = defineRpc({
-  name: "project.order.nodes.prune",
+  name: "tree-sidebar-ws.project.order.nodes.prune",
   input: z.object({ groups: z.array(z.string().min(1)).max(2000) }),
   output: z.object({ ok: z.literal(true) }),
 });
 
-/** The group a project's top rows are ordered in, by its `projectOrderKey` (or, saved before hosts, its root). */
-export const rootsGroup = (projectKey: string) => `project:${projectKey}`;
+/** The two layouts save their project root orders independently. Legacy session orders used just the root path. */
+export const rootsGroup = (projectKey: string, groupByWorkspace = false) =>
+  groupByWorkspace ? `workspaces:${projectKey}` : `project:${projectKey}`;
 
 /**
  * A project's name in the saved order: its host and root folder. Orders saved before hosts were
@@ -92,7 +93,7 @@ export function nodesFor(nodes: NodeOrders, group: string, legacyGroup: string):
 }
 
 export const setProjectOrder = defineRpc({
-  name: "project.order.set",
+  name: "tree-sidebar-ws.project.order.set",
   input: z.object({ order: Order }),
   output: z.object({ order: Order }),
 });
@@ -144,6 +145,20 @@ export function placeAt(shown: readonly string[], saved: readonly string[], key:
   return [...list, ...saved.filter((k) => !kept.has(k) && kept.add(k))];
 }
 
+/** Reorders visible workspace siblings in their slots, keeping folded or pinned-away rows in place. */
+export function reorderWorkspaces(
+  roots: readonly TreeNode[],
+  saved: readonly string[],
+  reordered: readonly string[],
+): string[] {
+  const current = applyOrder(roots, saved, (node) => node.key, "last").map((node) => node.key);
+  const present = new Set(current);
+  const next = [...new Set(reordered)].filter((key) => present.has(key));
+  const moving = new Set(next);
+  let index = 0;
+  return current.map((key) => moving.has(key) ? next[index++] : key);
+}
+
 export interface BlockLayout {
   readonly key: string;
   readonly y: number;
@@ -167,15 +182,20 @@ export function dropIndex(blocks: readonly BlockLayout[], key: string, dy: numbe
 }
 
 /**
- * A project's tree in the saved order, at every depth. Top rows are newest first by default, so
- * new ones go first; children are oldest first, so new ones go last.
+ * A project's tree in the saved order, at every depth. New workspace groups go last like new
+ * projects. In the original layout, new top-level sessions go first. New children go last.
  */
-export function orderTree(roots: readonly TreeNode[], group: string, nodes: NodeOrders): TreeNode[] {
+export function orderTree(
+  roots: readonly TreeNode[],
+  group: string,
+  nodes: NodeOrders,
+  groupByWorkspace = false,
+): TreeNode[] {
   const sort = (list: readonly TreeNode[], key: string, fresh: "first" | "last"): TreeNode[] =>
     applyOrder(list, nodes[key] ?? [], (n) => n.key, fresh).map((n) =>
       n.children.length === 0 ? n : { ...n, children: sort(n.children, n.key, "last") },
     );
-  return sort(roots, group, "first");
+  return sort(roots, group, groupByWorkspace ? "last" : "first");
 }
 
 /**
@@ -194,7 +214,7 @@ export function capNodeOrders(
 
 /**
  * Saved session-parent groups whose host is currently online and whose parent session is gone.
- * Project root groups (`project:...`) and offline hosts' groups stay untouched.
+ * Project root orders for both layouts and offline hosts' groups stay untouched.
  */
 export function staleNodeOrderGroups(
   nodes: NodeOrders,
@@ -204,7 +224,7 @@ export function staleNodeOrderGroups(
   if (onlineHosts.size === 0) return [];
   const stale: string[] = [];
   for (const group of Object.keys(nodes)) {
-    if (group.startsWith("project:")) continue;
+    if (group.startsWith("project:") || group.startsWith("workspaces:")) continue;
     if (legacyRoot(group) !== null) continue;
     const [hostId] = JSON.parse(group) as [string, string];
     if (onlineHosts.has(hostId) && !liveSessionKeys.has(group)) stale.push(group);

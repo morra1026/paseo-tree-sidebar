@@ -1,14 +1,11 @@
 // A project block: its header and menu, its rows, pointer rows and the folded groups at its end.
 import { memo, useContext, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { useAgent, useHosts, useProject, useTranslation, useWorkspace, type AgentRef, type ProjectRef, type WorkspaceRef } from "@getpaseo/plugin/client";
+import { useHosts, useProject, useTranslation, type ProjectRef } from "@getpaseo/plugin/client";
 import { Icon, copyText, useToast } from "@getpaseo/plugin/client/ui";
-import { type ProjectTree, type TreePointer } from "../../shared/tree";
-import { worktreeKey } from "../../shared/project-rpc";
-import { worktreeBadge, type Bucket } from "../look";
-import { ProviderMark, StatusMark, agentBucket } from "../marks";
-import { CardDiff, CardLine, CardTitle } from "./hover-card";
-import { CardBranch, CardProject, CardTerminals } from "./session-rows";
+import { type ProjectTree, type TreeNode } from "../../shared/tree";
+import { type Bucket } from "../look";
+import { StatusMark } from "../marks";
 import { chatText } from "../chat-strings";
 import { DeleteProjectModal, HideProjectModal, useDeleteProject, useHideProject } from "../hide-project";
 import { MoveButton } from "../project-order";
@@ -16,21 +13,22 @@ import { sidebarText } from "../sidebar-strings";
 import { useKeyed } from "../keyed-store";
 import { ContextMenuArea, type ContextMenuItem } from "../sidebar/context-menu";
 import { extText } from "../sidebar/ext-strings";
-import { workspaceCustomTitle } from "../workspace-naming";
 import {
   EMPTY_LAST_TRAIL,
   TrailContext,
   DragTargetContext,
   type Ctx,
+  type WorkspaceOrderScope,
   NO_POINTERS,
   NO_NODES,
   IDLE_CONTINUES,
   EMPTY_MID_TRAIL,
 } from "./context";
-import { ProjectName, DragItem, Row, titleStyle, Glyph, useDragSource } from "./row";
+import { DragItem, Row, titleStyle, Glyph, useDragSource } from "./row";
 import { ArchiveButton } from "../archive";
 import { SessionBatchRow } from "./batch-row";
 import { Node } from "./node";
+import { PointerRow } from "./pointer";
 
 /** The head of one host's section, shown when more than one host is configured. */
 export const HostHeader = memo(function HostHeader({ hostId, first, ctx }: { hostId: string; first: boolean; ctx: Ctx }) {
@@ -102,6 +100,23 @@ export const ProjectBlock = memo(function ProjectBlock({ project, ctx }: { proje
   const projectsGroup = ctx.projectsGroup(project.projectKey);
   const target = useMemo(() => ({ group: projectsGroup, key: project.projectKey }), [projectsGroup, project.projectKey]);
   const group = ctx.rootGroup(project.projectKey);
+  const groupedManual = ctx.settings.groupByWorkspace && ctx.canDragSessions;
+  // Grouped workspace rows move within their visible section; level pins stay above the others.
+  // Memoized so `Node` keeps its memo while the section's rows do not change. Level pins reorder
+  // the roots, so a pin change also changes `visibleRoots`.
+  const workspaceOrders = useMemo(() => {
+    if (!groupedManual) return null;
+    const scope = (nodes: readonly TreeNode[]): WorkspaceOrderScope => ({
+      projectKey: project.projectKey,
+      keys: nodes.map((node) => node.key),
+    });
+    const pinned = (node: TreeNode) => ctx.levelPinned.get(node.key) === true;
+    return {
+      levelPinned: scope(visibleRoots.filter(pinned)),
+      unpinned: scope(visibleRoots.filter((node) => !pinned(node))),
+      inactive: scope(inactive),
+    };
+  }, [groupedManual, project.projectKey, visibleRoots, inactive, ctx.levelPinned]);
   const projectPending = useKeyed(ctx.projectPendingPermissions, project.projectKey) ?? false;
   const hasPendingPermission = !open && projectPending;
   if (!ref) return null;
@@ -130,18 +145,22 @@ export const ProjectBlock = memo(function ProjectBlock({ project, ctx }: { proje
           <StartChatRow reference={ref} ctx={ctx} />
         </TrailContext.Provider>
       ) : null}
-      {visibleRoots.map((node, i) => (
-        <Node
-          key={node.key}
-          node={node}
-          group={group}
-          depth={0}
-          place={null}
-          trailContinues={EMPTY_LAST_TRAIL.continues}
-          trailLast={i === visibleRoots.length - 1 && !showBatchRow && pointers.length === 0 && inactive.length === 0}
-          ctx={ctx}
-        />
-      ))}
+      {visibleRoots.map((node, i) => {
+        const levelPin = workspaceOrders !== null && ctx.levelPinned.get(node.key) === true;
+        return (
+          <Node
+            key={node.key}
+            node={node}
+            group={levelPin ? `${group}\u0000level-pinned` : group}
+            depth={0}
+            place={null}
+            trailContinues={EMPTY_LAST_TRAIL.continues}
+            trailLast={i === visibleRoots.length - 1 && !showBatchRow && pointers.length === 0 && inactive.length === 0}
+            workspaceOrder={workspaceOrders ? (levelPin ? workspaceOrders.levelPinned : workspaceOrders.unpinned) : undefined}
+            ctx={ctx}
+          />
+        );
+      })}
       {showBatchRow && capped ? (
         <TrailContext.Provider value={pointers.length === 0 && inactive.length === 0 ? EMPTY_LAST_TRAIL : EMPTY_MID_TRAIL}>
           <SessionBatchRow
@@ -157,7 +176,7 @@ export const ProjectBlock = memo(function ProjectBlock({ project, ctx }: { proje
       ) : null}
       {pointers.map((pointer, i) => (
         <TrailContext.Provider key={pointer.key} value={i === pointers.length - 1 && inactive.length === 0 ? EMPTY_LAST_TRAIL : EMPTY_MID_TRAIL}>
-          <PointerRow pointer={pointer} projectKey={project.projectKey} ctx={ctx} />
+          <PointerRow pointer={pointer} scope={project.projectKey} ctx={ctx} />
         </TrailContext.Provider>
       ))}
       {inactive.length > 0 ? (
@@ -186,6 +205,7 @@ export const ProjectBlock = memo(function ProjectBlock({ project, ctx }: { proje
               place={null}
               trailContinues={IDLE_CONTINUES}
               trailLast={i === visibleInactive.length - 1 && !showInactiveBatchRow}
+              workspaceOrder={workspaceOrders?.inactive}
               ctx={ctx}
             />
           ))
@@ -252,297 +272,6 @@ export function FoldGroupRow({
             {label}
           </Text>
           {usable && hovered ? <ArchiveButton onPress={ctx.guard(onArchiveAll)} label={t("inactiveArchiveAll")} p={p} /> : null}
-        </>
-      )}
-    </Row>
-  );
-}
-
-/**
- * Stands in a project for its sessions that sit under another project's row (they follow the
- * session that started them). Pressing it jumps to that row; its chevron lists the sessions here.
- */
-export function PointerRow({ pointer, projectKey, ctx }: { pointer: TreePointer; projectKey: string; ctx: Ctx }) {
-  const rootWorkspace = ctx.workspaceRefs.get(pointer.rootKey);
-  const rootAgentRef: AgentRef | string | null = pointer.rootAgent
-    ? (ctx.agentRefs.get(pointer.rootAgent) ?? pointer.rootAgent)
-    : null;
-  if (rootWorkspace) {
-    return (
-      <PointerRowWithWorkspace
-        pointer={pointer}
-        projectKey={projectKey}
-        ctx={ctx}
-        rootWorkspace={rootWorkspace}
-        rootAgentRef={rootAgentRef}
-      />
-    );
-  }
-  if (rootAgentRef) {
-    return (
-      <PointerRowWithAgent
-        pointer={pointer}
-        projectKey={projectKey}
-        ctx={ctx}
-        rootAgentRef={rootAgentRef}
-      />
-    );
-  }
-  return <PointerRowBody pointer={pointer} projectKey={projectKey} ctx={ctx} rootLabel="" />;
-}
-
-function PointerRowWithWorkspace({
-  pointer,
-  projectKey,
-  ctx,
-  rootWorkspace,
-  rootAgentRef,
-}: {
-  pointer: TreePointer;
-  projectKey: string;
-  ctx: Ctx;
-  rootWorkspace: WorkspaceRef;
-  rootAgentRef: AgentRef | string | null;
-}) {
-  // Named as its row shows it: a workspace row reads its workspace title first.
-  const workspaceTitle = useWorkspace(rootWorkspace, (w) => workspaceCustomTitle(w)) ?? null;
-  if (workspaceTitle || !rootAgentRef) {
-    return <PointerRowBody pointer={pointer} projectKey={projectKey} ctx={ctx} rootLabel={workspaceTitle ?? ""} />;
-  }
-  return (
-    <PointerRowWithAgent
-      pointer={pointer}
-      projectKey={projectKey}
-      ctx={ctx}
-      rootAgentRef={rootAgentRef}
-    />
-  );
-}
-
-function PointerRowWithAgent({
-  pointer,
-  projectKey,
-  ctx,
-  rootAgentRef,
-}: {
-  pointer: TreePointer;
-  projectKey: string;
-  ctx: Ctx;
-  rootAgentRef: AgentRef | string;
-}) {
-  const agentLabel = useAgent(rootAgentRef, (a) => a.title ?? a.provider) ?? "";
-  return <PointerRowBody pointer={pointer} projectKey={projectKey} ctx={ctx} rootLabel={agentLabel} />;
-}
-
-function PointerRowBody({
-  pointer,
-  projectKey,
-  ctx,
-  rootLabel,
-}: {
-  pointer: TreePointer;
-  projectKey: string;
-  ctx: Ctx;
-  rootLabel: string;
-}) {
-  const { t } = useTranslation(sidebarText);
-  const { p } = ctx;
-  const projectRef = ctx.projectRefs.get(pointer.rootProject);
-  const label = t("pointerRow", { n: pointer.agents.length, root: rootLabel });
-  const listKey = `${pointer.key}\u0000${projectKey}`;
-  const open = useKeyed(ctx.groupOpen, listKey) === true;
-  const trail = useContext(TrailContext);
-  return (
-    <>
-      <Row depth={0} active={false} label={label} onPress={() => ctx.reveal(pointer.rootProject, pointer.rootKey)} ctx={ctx}>
-        {(hovered) => (
-          <>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ expanded: open }}
-              accessibilityLabel={t(open ? "pointerHide" : "pointerShow")}
-              hitSlop={6}
-              onPress={(e) => {
-                e.stopPropagation();
-                ctx.guard(() => ctx.toggleGroup(listKey))();
-              }}
-            >
-              <Glyph name={open ? "ChevronDown" : "CornerUpRight"} ctx={ctx} />
-            </Pressable>
-            <Text numberOfLines={1} style={{ ...titleStyle(ctx, hovered), color: hovered ? p.foreground : p.muted }}>
-              {t("pointerCount", { n: pointer.agents.length })}
-              {projectRef ? <ProjectName reference={projectRef} /> : null}
-              {rootLabel ? ` · ${rootLabel}` : ""}
-            </Text>
-          </>
-        )}
-      </Row>
-      {open
-        ? pointer.agents.map((agentKey, i) => (
-            <TrailContext.Provider
-              key={agentKey}
-              value={{ continues: [...trail.continues, !trail.last], last: i === pointer.agents.length - 1 }}
-            >
-              <PointedAgentRow
-                agentKey={agentKey}
-                rootProject={pointer.rootProject}
-                rootKey={pointer.rootKey}
-                ctx={ctx}
-              />
-            </TrailContext.Provider>
-          ))
-        : null}
-    </>
-  );
-}
-
-interface PointedAgentRowProps {
-  agentKey: string;
-  rootProject: string;
-  rootKey: string;
-  ctx: Ctx;
-}
-
-interface PointedWorkspaceSnapshot {
-  readonly branch: string | null;
-  readonly additions: number | null;
-  readonly deletions: number | null;
-}
-
-/** One session a pointer row lists: opens it, which also shows it under its root. */
-export function PointedAgentRow(props: PointedAgentRowProps) {
-  const wsKey = props.ctx.agentWorkspace.get(props.agentKey) ?? null;
-  const wsRef = wsKey ? (props.ctx.workspaceRefs.get(wsKey) ?? null) : null;
-  if (wsKey && wsRef) {
-    return <PointedAgentRowWithWorkspace {...props} wsKey={wsKey} wsRef={wsRef} />;
-  }
-  return <PointedAgentRowBody {...props} wsKey={wsKey} ws={null} />;
-}
-
-function PointedAgentRowWithWorkspace(props: PointedAgentRowProps & { wsKey: string; wsRef: WorkspaceRef }) {
-  const ws = useWorkspace(props.wsRef, (w) => ({
-    branch: w.branch,
-    additions: w.diffStat?.additions ?? null,
-    deletions: w.diffStat?.deletions ?? null,
-  }));
-  return <PointedAgentRowBody {...props} ws={ws} />;
-}
-
-function PointedAgentRowBody({
-  agentKey,
-  rootProject,
-  rootKey,
-  ctx,
-  wsKey,
-  ws,
-}: PointedAgentRowProps & { wsKey: string | null; ws: PointedWorkspaceSnapshot | null }) {
-  const { p } = ctx;
-  const toast = useToast();
-  const { t } = useTranslation(sidebarText);
-  const { t: te } = useTranslation(extText);
-  const reference = ctx.agentRefs.get(agentKey);
-  const agent = useAgent(reference ?? agentKey, (a) => ({
-    title: a.title,
-    provider: a.provider,
-    status: a.status,
-    requiresAttention: a.requiresAttention,
-    attentionReason: a.attentionReason,
-    parentAgent: a.parentAgent?.key ?? null,
-    cwd: a.cwd,
-  }));
-  const worktree = useKeyed(ctx.worktrees, reference && agent ? worktreeKey(reference.hostId, agent.cwd) : "") ?? null;
-  const badge = worktreeBadge(worktree);
-  const title = agent?.title || agent?.provider || agentKey;
-  const active = useKeyed(ctx.activeRow, agentKey) === true;
-  const pendingPerm = useKeyed(ctx.pendingPermissions, reference?.key ?? "") === true;
-  const diff = wsKey && ws && ws.additions !== null && ws.deletions !== null ? { additions: ws.additions, deletions: ws.deletions } : null;
-
-  const buildMenuItems = (): ContextMenuItem[] => {
-    const items: ContextMenuItem[] = [
-      {
-        id: "jump-parent",
-        label: t("pointerJumpToParent"),
-        icon: "CornerUpRight",
-        onPress: () => ctx.reveal(rootProject, rootKey),
-      },
-    ];
-    const unread = ctx.unreadUnder(agentKey);
-    if (unread.length > 0) {
-      items.push({
-        id: "mark-read",
-        label: unread.length === 1 ? t("markRead") : t("markReadBelow", { n: unread.length }),
-        icon: "CheckCheck",
-        onPress: () => ctx.markRead(unread),
-      });
-    }
-    if (agent) {
-      items.push({
-        id: "copy-path",
-        label: te("copyPath"),
-        icon: "Folder",
-        separatorBefore: true,
-        onPress: () => {
-          copyText(agent.cwd).then(() => toast.show(te("copiedPath"))).catch(() => toast.error(te("copyFailed")));
-        },
-      });
-    }
-    if (reference) {
-      items.push({
-        id: "copy-ref",
-        label: te("copyRef"),
-        icon: "Copy",
-        separatorBefore: !agent,
-        onPress: () => {
-          copyText(`${title} (${reference.id})`).then(() => toast.show(te("copiedRef"))).catch(() => toast.error(te("copyFailed")));
-        },
-      });
-    }
-    return items;
-  };
-
-  const detailLines = agent ? (
-    <>
-      <CardProject projectKey={rootProject} ctx={ctx} />
-      <CardBranch worktree={worktree} badge={badge} fallback={wsKey ? ws?.branch : null} p={p} />
-      <CardLine icon="Folder" p={p}>{agent.cwd}</CardLine>
-      {diff ? <CardDiff additions={diff.additions} deletions={diff.deletions} p={p} /> : null}
-      <CardTerminals workspaceKey={wsKey} ctx={ctx} />
-    </>
-  ) : undefined;
-
-  return (
-    <Row
-      depth={1}
-      active={active}
-      label={title}
-      onPress={() =>
-        reference
-          ? ctx.openAgentRow
-            ? ctx.openAgentRow(reference)
-            : ctx.getView().navigation.openAgent(reference)
-          : undefined
-      }
-      onLongPress={() => ctx.openContextMenu(title, 16, 16, buildMenuItems(), detailLines)}
-      onContextMenu={(x, y) => ctx.openContextMenu(title, x, y, buildMenuItems(), detailLines)}
-      card={
-        agent
-          ? () => (
-              <>
-                <CardTitle mark={<ProviderMark provider={agent.provider} p={p} />} title={title} p={p} />
-                {detailLines}
-              </>
-            )
-          : undefined
-      }
-      ctx={ctx}
-    >
-      {(hovered) => (
-        <>
-          {agent ? <ProviderMark provider={agent.provider} p={p} /> : null}
-          <Text numberOfLines={1} style={titleStyle(ctx, hovered, active)}>
-            {title}
-          </Text>
-          {agent && reference ? <StatusMark bucket={agentBucket(agent, pendingPerm)} p={p} /> : null}
         </>
       )}
     </Row>
@@ -618,6 +347,12 @@ export const ProjectRow = memo(function ProjectRow({
       label: open ? te("collapse") : te("expand"),
       icon: open ? "ChevronUp" : "ChevronDown",
       onPress: () => ctx.toggleProject(reference.key),
+    },
+    {
+      id: "group-by-workspace",
+      label: te("groupByWorkspace"),
+      checked: ctx.settings.groupByWorkspace,
+      onPress: ctx.toggleWorkspaceGrouping,
     },
     ...markReadItem(ctx.unreadInProject(reference.key), ctx, t),
     {

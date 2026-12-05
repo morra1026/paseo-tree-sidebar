@@ -39,7 +39,7 @@ export const RetitleBridge = memo(function RetitleBridge({
 }) {
   const ask = useRpc(retitleAvailability);
   const query = useQuery({
-    queryKey: ["tree-sidebar", "retitle", "availability"],
+    queryKey: ["tree-sidebar-ws", "retitle", "availability"],
     queryFn: () => ask({}),
     staleTime: AVAILABILITY_REFRESH_MS,
     refetchInterval: AVAILABILITY_REFRESH_MS,
@@ -62,7 +62,7 @@ export function useRetitleAvailable(): (hostId: string | null | undefined) => bo
   const ask = useRpc(retitleAvailability);
   const ownHost = useOwnHost();
   const query = useQuery({
-    queryKey: ["tree-sidebar", "retitle", "availability"],
+    queryKey: ["tree-sidebar-ws", "retitle", "availability"],
     queryFn: () => ask({}),
     staleTime: AVAILABILITY_REFRESH_MS,
     refetchInterval: AVAILABILITY_REFRESH_MS,

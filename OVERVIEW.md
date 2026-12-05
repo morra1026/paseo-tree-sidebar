@@ -2,6 +2,8 @@ Tree Sidebar is for people who run many coding agents at once in Paseo, such as 
 
 ## Agent tree sidebar
 
+Toggle **Group by workspace** in plugin settings, a project header menu, or the Command Center to nest the agent tree under workspace rows. It is on by default. Workspace rows open the workspace and carry its title, diff and pin. Sub-agents keep their parent, with links from their own workspaces. In Manual sort mode, drag workspace rows or use **Move up** and **Move down** in their menus. The workspace order is saved separately from the session order.
+
 Turn it on under Settings, Sidebar, Sidebar view, Tree Sidebar. Lineage comes first: sub-agents show under the agent that started them, at any depth, even when they run in another worktree or another project. Rows show the provider and whether an agent is running, waiting for permission or failed.
 
 - A workspace row stands for the first agent in it; any other top-level agent in the same workspace gets its own row. Rows count the workspace's open terminals and scripts (press one to open it) and show its diff.
@@ -54,6 +56,6 @@ None of its own. It reads sessions, workspaces and projects through the Paseo pl
 
 **Files it writes**
 
-- `~/.paseo/tree-sidebar/project-order.json` (or under `$PASEO_HOME`) stores project and session order and `hiddenProjects`, a list of host and project IDs. If the file does not exist yet, the copy saved under an earlier name in the same daemon home (`atrium/`, then `nested-agents/`) is copied once; the old file is left in place.
-- `~/.paseo/tree-sidebar/sidebar-state.json` (or under `$PASEO_HOME`) stores which rows and projects are folded or open, rows pinned within their level, and rows pinned to the top (agent references: host and agent IDs). Pins to the top saved by 0.8.1 and earlier in agent metadata (`tree-sidebar.pinnedAt`, or `atrium.pinnedAt`) move here once, and the key is then removed from those agents.
+- `~/.paseo/tree-sidebar-ws/project-order.json` (or under `$PASEO_HOME`) stores project and session order and `hiddenProjects`, a list of host and project IDs. Workspace and session orders are saved in separate groups.
+- `~/.paseo/tree-sidebar-ws/sidebar-state.json` (or under `$PASEO_HOME`) stores which rows and projects are folded or open, rows pinned within their level, and rows pinned to the top (agent references: host and agent IDs). It uses the same storage as the earlier Workspaces fork.
 - The `~/.paseo-chat` folder for General chats (not created while General is turned off).

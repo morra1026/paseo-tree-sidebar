@@ -309,7 +309,7 @@ describe("agent.background-work.inspect RPC handler", () => {
 });
 
 describe("workspace-layout background-work focus tracking, openPanel fallback, and BackgroundWorkPanel UI", () => {
-  test("tracks focused tree-sidebar/background-work tabs, binds selected items, and falls back to openPanel on 0.16–0.18", async () => {
+  test("tracks focused tree-sidebar-ws/tree-sidebar-ws-background-work tabs, binds selected items, and falls back to openPanel on 0.16–0.18", async () => {
     const { react } = createReact();
     const sharedBgLog = await import("../shared/background-work-log.ts");
     const bgStore = loadClient<Record<string, unknown>>("client/background-work-store.ts", [], { react });
@@ -354,12 +354,12 @@ describe("workspace-layout background-work focus tracking, openPanel fallback, a
       dismiss: () => events.push("dismiss"),
     });
     assert.equal(opened, true);
-    assert.deepEqual(plain(events), ["layout:ws_1:background-work:ag_1", "dismiss"]);
+    assert.deepEqual(plain(events), ["layout:ws_1:tree-sidebar-ws-background-work:ag_1", "dismiss"]);
 
     const rawFocused = wl.readFocusedRunningTabKey(
       {
         focusedTabId: "tab_bg_1",
-        tabs: [{ id: "tab_bg_1", paneId: "pane_1", panelId: "tree-sidebar/background-work", params: { agentId: "ag_1" } }],
+        tabs: [{ id: "tab_bg_1", paneId: "pane_1", panelId: "tree-sidebar-ws/tree-sidebar-ws-background-work", params: { agentId: "ag_1" } }],
       },
       "srv_a",
     );
@@ -387,7 +387,7 @@ describe("workspace-layout background-work focus tracking, openPanel fallback, a
       dismiss: () => events.push("dismiss"),
     });
     assert.equal(legacyOpened, true);
-    assert.deepEqual(plain(events), ["openPanel:background-work:ws_1:ag_1", "dismiss"]);
+    assert.deepEqual(plain(events), ["openPanel:tree-sidebar-ws-background-work:ws_1:ag_1", "dismiss"]);
   });
 
   test("BackgroundWorkPanel renders multi-task pills, command block, finished retention, and stop/copy controls", async () => {

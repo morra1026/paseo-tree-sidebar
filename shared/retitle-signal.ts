@@ -25,7 +25,7 @@ export interface WorkspaceMetadataHandle {
  * look at its configuration, so the answer names that host; other hosts stay unknown.
  */
 export const retitleAvailability = defineRpc({
-  name: "retitle.availability",
+  name: "tree-sidebar-ws.retitle.availability",
   input: z.object({}),
   output: z.object({ hostId: z.string().nullable(), available: z.boolean() }),
 });

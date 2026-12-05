@@ -1,7 +1,7 @@
 {
-  "id": "tree-sidebar",
-  "name": "Tree Sidebar",
-  "description": "An agent tree sidebar for Paseo: sub-agents nest under the agent that started them, even across git worktrees and projects. One capsule per row, pins per level or to the top, and a General project for chats outside any project.",
+  "id": "tree-sidebar-ws",
+  "name": "Tree Sidebar (Workspaces)",
+  "description": "A Paseo sidebar that groups agent trees by workspace and keeps sub-agents under their parents across workspaces and projects.",
   "translations": {
     "ko": {
       "description": "Paseo용 에이전트 트리 사이드바입니다. Git 워크트리나 프로젝트가 달라도 하위 에이전트를 시작한 에이전트 아래에 표시합니다. 각 행에 상태와 개수를 표시하고, 같은 층이나 맨 위에 고정할 수 있습니다. 프로젝트에 속하지 않는 대화는 일반에서 볼 수 있습니다."

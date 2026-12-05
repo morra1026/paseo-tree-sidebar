@@ -435,6 +435,13 @@ export function SidebarSettingsScreen(props: PluginSurfaceProps) {
                   onValueChange={(v) => { void patch("showHostHeaders", v); }}
                 />
                 <SettingsSwitch
+                  label={t("groupByWorkspace")}
+                  hint={t("groupByWorkspaceHint")}
+                  value={settings.groupByWorkspace}
+                  disabled={disabled}
+                  onValueChange={(v) => { void patch("groupByWorkspace", v); }}
+                />
+                <SettingsSwitch
                   label={t("showPinnedSection")}
                   hint={t("showPinnedSectionHint")}
                   value={settings.showPinnedSection}

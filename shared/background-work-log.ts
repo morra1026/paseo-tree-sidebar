@@ -1,5 +1,5 @@
-export const BACKGROUND_WORK_PANEL_ID = "background-work";
-export const QUALIFIED_BACKGROUND_WORK_PANEL_ID = "tree-sidebar/background-work";
+export const BACKGROUND_WORK_PANEL_ID = "tree-sidebar-ws-background-work";
+export const QUALIFIED_BACKGROUND_WORK_PANEL_ID = "tree-sidebar-ws/tree-sidebar-ws-background-work";
 
 export const DEFAULT_LOG_SLICE_BYTES = 131_072;
 export const MAX_LOG_SLICE_BYTES = 524_288;

@@ -25,7 +25,7 @@ const NEVER = () => false;
 export function useChatDir(create = true): string | null {
   const ensure = useRpc(ensureChatDir);
   const query = useQuery({
-    queryKey: ["chat", "dir", create],
+    queryKey: ["tree-sidebar-ws", "chat", "dir", create],
     queryFn: () => ensure({ create }),
     staleTime: Infinity,
     retry: 2,

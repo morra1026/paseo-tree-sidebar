@@ -5,7 +5,7 @@ import * as projectRpc from "../shared/project-rpc.ts";
 import { createReact, findAll, loadClient, plain, textOf, typeName } from "./helpers/client-sandbox.ts";
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
-const ORDER_KEY = ["projectOrder", 2];
+const ORDER_KEY = ["tree-sidebar-ws", "projectOrder", 2];
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("useHideProject and the hidden list", () => {
@@ -26,8 +26,8 @@ describe("useHideProject and the hidden list", () => {
       invalidateQueries: async (filter: { queryKey: unknown }) => { invalidated.push(filter.queryKey); },
     };
     const backend: Record<string, (input: Any) => Promise<Any>> = {
-      "project.hide": (input) => hideImpl(input),
-      "project.unhide": (input) => unhideImpl(input),
+      "tree-sidebar-ws.project.hide": (input) => hideImpl(input),
+      "tree-sidebar-ws.project.unhide": (input) => unhideImpl(input),
     };
     const mod = loadClient<Any>("client/hide-project.tsx", expose, {
       react,
@@ -55,7 +55,7 @@ describe("useHideProject and the hidden list", () => {
     return { mod, mount };
   }
   const hiddenOf = (...ids: [string, string][]) => ids.map(([hostId, projectId]) => ({ hostId, projectId }));
-  const hideCalls = () => calls.filter(([name]) => name === "project.hide");
+  const hideCalls = () => calls.filter(([name]) => name === "tree-sidebar-ws.project.hide");
   const ref = (hostId: string, id = "p1") => ({ id, hostId, key: "k" });
 
   beforeEach(() => {
@@ -73,7 +73,7 @@ describe("useHideProject and the hidden list", () => {
     assert.equal(hook.tree().confirming, true);
     hook.tree().confirm();
     await flush();
-    assert.deepEqual(plain(calls), [["project.hide", { projectId: "p1", hostId: "srv_a" }]]);
+    assert.deepEqual(plain(calls), [["tree-sidebar-ws.project.hide", { projectId: "p1", hostId: "srv_a" }]]);
     assert.equal(hook.tree().confirming, false);
     assert.equal(hook.tree().pending, false);
     assert.deepEqual(plain((queryData.get(JSON.stringify(ORDER_KEY)) as Any).hiddenProjects), hiddenOf(["srv_a", "p1"]));
@@ -86,7 +86,7 @@ describe("useHideProject and the hidden list", () => {
     hook.tree().begin();
     hook.tree().confirm();
     await flush();
-    assert.deepEqual(plain(calls), [["project.hide", { projectId: "remote-1", hostId: "srv_other" }]]);
+    assert.deepEqual(plain(calls), [["tree-sidebar-ws.project.hide", { projectId: "remote-1", hostId: "srv_other" }]]);
     assert.equal(hook.tree().confirming, false);
     assert.equal(hook.tree().error, null);
     assert.deepEqual(plain((queryData.get(JSON.stringify(ORDER_KEY)) as Any).hiddenProjects), hiddenOf(["srv_other", "remote-1"]));
@@ -159,7 +159,7 @@ describe("useHideProject and the hidden list", () => {
     const row = mount((e: Any) => mod.HiddenProjectRow({ entry: e, host: null, p: {} }), { hostId: "srv_b", projectId: "p1" });
     findAll(row.tree(), (el) => typeName(el) === "Pressable")[0].props.onPress();
     await flush();
-    assert.deepEqual(plain(calls), [["project.unhide", { projectId: "p1", hostId: "srv_b" }]]);
+    assert.deepEqual(plain(calls), [["tree-sidebar-ws.project.unhide", { projectId: "p1", hostId: "srv_b" }]]);
     assert.deepEqual(plain((queryData.get(JSON.stringify(ORDER_KEY)) as Any).hiddenProjects), hiddenOf(["srv_a", "other"]));
     assert.deepEqual(invalidated, [ORDER_KEY]);
     unhideImpl = async () => { throw new Error("nope"); };

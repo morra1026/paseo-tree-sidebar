@@ -1,5 +1,5 @@
 // Paseo 0.19+ exposes `client.workspaceLayout(workspaceId)` with the built-in `paseo/subagent`
-// panel and plugin agent panels (`tree-sidebar/background-work`). Older hosts (0.16.1–0.18.x)
+// panel and plugin agent panels (`tree-sidebar-ws/tree-sidebar-ws-background-work`). Older hosts (0.16.1–0.18.x)
 // expose `client.openPanel` for plugin agent panels and lack `workspaceLayout`, so everything here
 // probes at runtime and falls back cleanly without raising the plugin's minimum Paseo version.
 import { createContext, useCallback, useContext, useSyncExternalStore } from "react";
@@ -174,7 +174,7 @@ const subscribeNever = () => () => {};
 
 /**
  * Tracks whether the currently visible workspace on `ownHost` has a `paseo/subagent` or
- * `tree-sidebar/background-work` tab focused. Subscribes to at most the one active workspace's
+ * `tree-sidebar-ws/tree-sidebar-ws-background-work` tab focused. Subscribes to at most the one active workspace's
  * layout and returns a primitive key string so unrelated tab updates never re-render the sidebar.
  */
 export function useFocusedRunningTabKey(
@@ -304,7 +304,7 @@ export function openProviderSubagentTab(input: {
 
 /**
  * Opens a background-work item (`shell` / `monitor` / `heartbeat`) in the plugin's custom
- * `tree-sidebar/background-work` agent panel tab on `ownHost` (via `workspaceLayout` on Paseo 0.19+
+ * `tree-sidebar-ws/tree-sidebar-ws-background-work` agent panel tab on `ownHost` (via `workspaceLayout` on Paseo 0.19+
  * or `client.openPanel` on Paseo 0.16.1–0.18.x). Returns false when the target lives on another host.
  */
 export function openBackgroundWorkTab(input: {

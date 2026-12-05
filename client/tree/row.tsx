@@ -19,6 +19,7 @@ import {
   DragTargetContext,
   dragItemKey,
   type Ctx,
+  type GroupWork,
   type RunningBadge,
 } from "./context";
 
@@ -344,22 +345,25 @@ export function RowCapsule({
   open,
   summary,
   running,
+  work = null,
   ctx,
 }: {
   node: TreeNode;
   open: boolean;
   summary: NodeDescendantSummary | undefined;
   running: RunningBadge | null;
+  /** A grouped workspace row's running work across the agents it covers (see `useGroupWork`). */
+  work?: GroupWork | null;
   ctx: Ctx;
 }) {
   const { t } = useTranslation(extText);
   const nested = summary?.totalCount ?? 0;
-  const total = nested + (running?.count ?? 0);
+  const total = nested + (work?.total ?? 0) + (running?.count ?? 0);
   if (total === 0) return null;
   const { p } = ctx;
-  const busy = (summary?.runningCount ?? 0) + (running?.active ?? 0);
+  const busy = (summary?.runningCount ?? 0) + (work?.running ?? 0) + (running?.active ?? 0);
   const needs = summary?.needsCount ?? 0;
-  const failed = (summary?.failedCount ?? 0) + (running?.failedCount ?? 0);
+  const failed = (summary?.failedCount ?? 0) + (work?.failed ?? 0) + (running?.failedCount ?? 0);
   const shown = nested > 0 ? open : (running?.open ?? false);
   const toggle = nested > 0 ? () => ctx.toggleNode(node.key, true) : (running?.toggle ?? (() => {}));
   const tone = shown ? null : needs > 0 ? "needs" : failed > 0 ? "failed" : null;

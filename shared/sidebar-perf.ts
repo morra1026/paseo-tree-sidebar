@@ -85,18 +85,26 @@ export function computeDescendantSummaries(
       if (childBelowRank < bestRank) bestRank = childBelowRank;
 
       const childAgentKey = child.kind === "agent" ? child.key : child.agentKey;
-      if (childAgentKey) {
-        const status = agentStatus.get(childAgentKey);
-        if (status) {
-          if (status.bucket === "running") runningCount += 1;
-          else if (status.bucket === "needs_input") needsCount += 1;
-          else if (status.bucket === "failed") failedCount += 1;
-          if (status.activeTurn) hasActiveDescendants = true;
-          if (status.pendingPermission) hasPendingPermission = true;
-          const ownRank = urgentRank(status.bucket);
-          if (ownRank < bestRank) bestRank = ownRank;
-        }
+      if (childAgentKey) addAgent(childAgentKey);
+    }
+    // A grouped workspace row also stands for its agents listed under its pointer rows.
+    if (node.kind === "workspace" && node.pointers) {
+      for (const pointer of node.pointers) {
+        totalCount += pointer.agents.length;
+        for (const agent of pointer.agents) addAgent(agent);
       }
+    }
+
+    function addAgent(agentKey: string) {
+      const status = agentStatus.get(agentKey);
+      if (!status) return;
+      if (status.bucket === "running") runningCount += 1;
+      else if (status.bucket === "needs_input") needsCount += 1;
+      else if (status.bucket === "failed") failedCount += 1;
+      if (status.activeTurn) hasActiveDescendants = true;
+      if (status.pendingPermission) hasPendingPermission = true;
+      const ownRank = urgentRank(status.bucket);
+      if (ownRank < bestRank) bestRank = ownRank;
     }
 
     const summary: NodeDescendantSummary = {

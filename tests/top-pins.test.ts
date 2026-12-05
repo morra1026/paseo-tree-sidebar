@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EMPTY_COLLAPSE_STATE, getSidebarState, mergeMigratedPins, setTopPins } from "../shared/sidebar-state.ts";
-import { AGENT_PINNED_AT, LEGACY_AGENT_PINNED_AT } from "../shared/agent-rpc.ts";
+import { AGENT_PINNED_AT } from "../shared/agent-rpc.ts";
 import { registerSidebarState } from "../server/sidebar-state.ts";
 import { clearOwnHostId } from "../server/core/host-id.ts";
 
@@ -32,7 +32,7 @@ function fakePaseo(agents: { id: string; metadata?: Record<string, unknown> }[])
       list: async () => ({ entries: agents.map((agent) => ({ agent })), pageInfo: { hasMore: false, nextCursor: null } }),
       ref: (id: string) => ({
         setMetadata: async (patch: Record<string, unknown>) => {
-          assert.deepEqual(patch, { [AGENT_PINNED_AT]: null, [LEGACY_AGENT_PINNED_AT]: null });
+          assert.deepEqual(patch, { [AGENT_PINNED_AT]: null });
           cleared.push(id);
         },
       }),
@@ -52,17 +52,18 @@ test("pins saved in agent metadata move into the sidebar state once, oldest firs
     const { paseo, cleared } = fakePaseo([
       { id: "late", metadata: { [AGENT_PINNED_AT]: "2026-11-02T00:00:00.000Z" } },
       { id: "plain", metadata: {} },
-      { id: "atrium", metadata: { [LEGACY_AGENT_PINNED_AT]: "2026-11-01T00:00:00.000Z" } },
+      { id: "early", metadata: { [AGENT_PINNED_AT]: "2026-11-01T00:00:00.000Z" } },
+      { id: "original-plugin", metadata: { "tree-sidebar.pinnedAt": "2026-10-31T00:00:00.000Z" } },
     ]);
     const get = handlers.get(getSidebarState)!;
 
     const state = await get({}, { paseo });
-    assert.deepEqual(state.topPins, [JSON.stringify(["host-1", "atrium"]), JSON.stringify(["host-1", "late"])]);
+    assert.deepEqual(state.topPins, [JSON.stringify(["host-1", "early"]), JSON.stringify(["host-1", "late"])]);
     assert.equal(state.agentPinsMigrated, true);
     assert.deepEqual(state.levelPins, ["l"]);
     assert.deepEqual(JSON.parse(await readFile(file, "utf8")).topPins, state.topPins);
     await new Promise((resolve) => setImmediate(resolve));
-    assert.deepEqual(cleared.sort(), ["atrium", "late"]);
+    assert.deepEqual(cleared.sort(), ["early", "late"]);
 
     // Done once: a pin the user removed later does not come back from stale metadata.
     const again = fakePaseo([{ id: "late", metadata: { [AGENT_PINNED_AT]: "2026-11-02T00:00:00.000Z" } }]);

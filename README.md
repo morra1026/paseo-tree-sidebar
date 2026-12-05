@@ -1,10 +1,14 @@
-# Tree Sidebar for Paseo
+# Tree Sidebar (Workspaces)
+
+This fork of [Tree Sidebar](https://github.com/NightWatcher314/paseo-tree-sidebar) adds workspace grouping and keeps its own settings and data. for Paseo
 
 A [Paseo](https://paseo.sh) sidebar for running many coding agents at once. Sub-agents sit under the agent that started them, even when they work in another git worktree or another project, so a multi-agent run reads as one tree.
 
 ![Paseo's default sidebar next to Tree Sidebar: five agents across four worktrees, nested under the agent that started them](assets/listing-01-before-after.jpg)
 
 ## What it does
+
+**Group by workspace** is on by default. Toggle it in plugin settings, in a project header menu, or with **Toggle workspace grouping** in the Command Center. Each workspace gets its own row, including empty workspaces. Sub-agents stay below their parents, with links from their own workspaces. In Manual sort mode, reorder workspace rows by dragging or by using **Move up** and **Move down** in their menus.
 
 - **A tree by who started what.** Nested sessions, provider sub-agents, shells and heartbeats show under their parent. Work that lives in another project leaves a pointer row there.
 - **Tabs for sub-agents and background work.** Press a provider sub-agent (Paseo 0.19+) or a background task on this host to open its own tab (or side pane), with live output logs for Claude Code shells and monitors and run history for heartbeats.
@@ -21,20 +25,20 @@ English, Simplified Chinese, and Korean. The full description is in [OVERVIEW.md
 Needs Paseo 0.16.1 or later, and `git` on the daemon host for worktree badges.
 
 ```bash
-paseo plugin add git:https://github.com/NightWatcher314/paseo-tree-sidebar.git
+paseo plugin add /absolute/path/to/tree-sidebar-ws
 ```
 
 Then pick **Settings → Sidebar → Sidebar view → Tree Sidebar**. Switch back the same way at any time.
 
 ## Privacy
 
-No telemetry and no network requests of its own. It runs read-only `git` for badges, shares one local connection to its own daemon for calls the plugin API lacks (mark as read, agent rename, project removal, listing running sub-agents and heartbeat details), and reads a Claude Code task's local `.output` file only while its Background work tab is open. Its state lives in `$PASEO_HOME/tree-sidebar/`. Every command and file is listed in [OVERVIEW.md](OVERVIEW.md#data-access-and-limits).
+No telemetry and no network requests of its own. It runs read-only `git` for badges, shares one local connection to its own daemon for calls the plugin API lacks (mark as read, agent rename, project removal, listing running sub-agents and heartbeat details), and reads a Claude Code task's local `.output` file only while its Background work tab is open. Its state lives in `$PASEO_HOME/tree-sidebar-ws/`. Every command and file is listed in [OVERVIEW.md](OVERVIEW.md#data-access-and-limits).
 
 ## Development
 
 ```bash
 npm install && npm run typecheck && npm test
-paseo plugin add /absolute/path/to/tree-sidebar   # try a local checkout
+paseo plugin add /absolute/path/to/tree-sidebar-ws   # try a local checkout
 ```
 
 Releases: [RELEASING.md](RELEASING.md). Changes: [CHANGELOG.md](CHANGELOG.md). Client architecture & performance invariants: [docs/architecture-performance.md](docs/architecture-performance.md).

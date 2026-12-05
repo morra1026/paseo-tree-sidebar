@@ -115,7 +115,7 @@ describe("1. shared local daemon connection replaces paseo CLI subprocesses", ()
         hooks.set(name, fn);
       },
     } as unknown as PluginServerContext;
-    const stop = registerTitleFollow(server, pool);
+    const stop = registerTitleFollow(server, pool, async () => true);
     let subHandlers: { update(m: unknown): void } | null = null;
     const paseo = {
       workspaces: {
@@ -163,6 +163,7 @@ describe("2. node-order group capping and archived-session pruning", () => {
     const live = new Set([JSON.stringify(["srv_online", "live_parent"])]);
     const nodes = {
       [rootsGroup(JSON.stringify(["srv_online", "/repo"]))]: ["x"],
+      [rootsGroup(JSON.stringify(["srv_online", "/repo"]), true)]: ["workspace"],
       "/legacy/root": ["y"],
       [JSON.stringify(["srv_offline", "offline_parent"])]: ["z"],
       [JSON.stringify(["srv_online", "live_parent"])]: ["a"],
@@ -314,7 +315,7 @@ describe("3 & 5. AgentRow worktree cleanup, needs_input hover mark, pin order, a
     };
 
     const menus: Any[] = [];
-    const settings = { ...DEFAULT_SIDEBAR_SETTINGS, rowLayout: "single" as const, worktreeBadgeMode: "icon" as const };
+    const settings = { ...DEFAULT_SIDEBAR_SETTINGS, groupByWorkspace: false, rowLayout: "single" as const, worktreeBadgeMode: "icon" as const };
     const agentKey = '["h1","sub1"]';
     const wsKey = '["h1","ws_sub1"]';
     const ctx: Any = {
@@ -412,7 +413,7 @@ describe("3 & 5. AgentRow worktree cleanup, needs_input hover mark, pin order, a
   });
 
   test("5b. PointedAgentRow offers jump-parent, mark-read, copy actions, and hover card", () => {
-    const { PointedAgentRow } = loadClient<Any>("client/tree/project.tsx", [], {
+    const { PointedAgentRow } = loadClient<Any>("client/tree/pointer.tsx", [], {
       modules: {
         "@getpaseo/plugin/client": {
           useAgent: (_r: unknown, sel: (a: Any) => Any) =>
@@ -466,7 +467,7 @@ describe("3 & 5. AgentRow worktree cleanup, needs_input hover mark, pin order, a
     };
 
     const unwrap = (el: Any): Any => (el && typeof el.type === "function" ? unwrap(el.type(el.props)) : el);
-    const row = unwrap(PointedAgentRow({ agentKey, rootProject: "proj_root", rootKey: "node_root", ctx }));
+    const row = unwrap(PointedAgentRow({ agentKey, depth: 1, rootProject: "proj_root", rootKey: "node_root", ctx }));
     assert.equal(typeof row.props.card, "function", "hover card is wired");
     row.props.onContextMenu(10, 10);
     assert.ok(capturedMenu.details, "compact details are wired");
@@ -1469,7 +1470,7 @@ describe("10. Second-pass deep audit invariants (#85)", () => {
     let agentCalls = 0;
     let wsCalls = 0;
     const baseReact = createReact();
-    const { PointerRow, PointedAgentRow } = loadClient<Any>("client/tree/project.tsx", [], {
+    const { PointerRow, PointedAgentRow } = loadClient<Any>("client/tree/pointer.tsx", [], {
       react: { ...baseReact.react, useContext: () => ({ continues: [], last: true }) },
       modules: {
         "react-native": { Pressable: "Pressable", Text: "Text", View: "View" },
@@ -1514,11 +1515,11 @@ describe("10. Second-pass deep audit invariants (#85)", () => {
       openContextMenu() {},
     };
 
-    unwrap(PointerRow({ pointer: { key: "ptr", rootProject: "p1", rootKey: "missing_ws", rootAgent: null, agents: [] }, projectKey: "p2", ctx }));
+    unwrap(PointerRow({ pointer: { key: "ptr", rootProject: "p1", rootKey: "missing_ws", rootAgent: null, agents: [] }, scope: "p2", ctx }));
     assert.equal(agentCalls, 0);
     assert.equal(wsCalls, 0);
 
-    unwrap(PointedAgentRow({ agentKey: "a1", rootProject: "p1", rootKey: "r1", ctx }));
+    unwrap(PointedAgentRow({ agentKey: "a1", depth: 1, rootProject: "p1", rootKey: "r1", ctx }));
     assert.equal(agentCalls, 1);
     assert.equal(wsCalls, 0, "PointedAgentRow without a workspace ref skips useWorkspace");
   });

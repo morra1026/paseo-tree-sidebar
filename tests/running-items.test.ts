@@ -685,13 +685,13 @@ test("RunningRow opens sub-agent and background-work tabs on ownHost, dismisses 
   );
 
   bgRow.props.onPress({ nativeEvent: { clientX: 40, clientY: 80 } });
-  assert.deepEqual(plain(actions), ["open:ws_1:background-work:ag_1:focused", "dismiss"]);
+  assert.deepEqual(plain(actions), ["open:ws_1:tree-sidebar-ws-background-work:ag_1:focused", "dismiss"]);
   assert.equal(openedMenu, null);
 
   actions.length = 0;
   const bgBesideBtn = findAll(bgTree, (el) => el.props?.accessibilityLabel === "runningOpenBeside")[0]!;
   bgBesideBtn.props.onPress({ stopPropagation() {} });
-  assert.deepEqual(plain(actions), ["open:ws_1:background-work:ag_1:beside", "dismiss"]);
+  assert.deepEqual(plain(actions), ["open:ws_1:tree-sidebar-ws-background-work:ag_1:beside", "dismiss"]);
 
   bgRow.props.onContextMenu(12, 24);
   const ownBgMenu = currentMenu();

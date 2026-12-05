@@ -56,6 +56,20 @@ export const isProjectsGroup = (group: string) => group === PROJECTS || group.st
 export interface DragTarget {
   readonly group: string;
   readonly key: string;
+  readonly workspaceProject?: string;
+}
+
+/** The sibling workspace rows a grouped workspace row can move among, in their shown order. */
+export interface WorkspaceOrderScope {
+  readonly projectKey: string;
+  readonly keys: readonly string[];
+}
+
+/** Running work under a grouped workspace row: provider sub-agents, plus one per agent with background work. */
+export interface GroupWork {
+  readonly total: number;
+  readonly running: number;
+  readonly failed: number;
 }
 
 /** The draggable item a row stands for; null for rows that do not move (a new chat row). */
@@ -107,7 +121,7 @@ export interface Ctx {
   hasOpenProviderSubagent: boolean;
   /** The host id of the daemon serving this plugin, once known; null before or when unavailable. */
   ownHost: string | null;
-  /** Paseo 0.19+ workspace layout handle source, used to open and track `paseo/subagent` and `tree-sidebar/background-work` tabs on `ownHost`. */
+  /** Paseo 0.19+ workspace layout handle source, used to open and track `paseo/subagent` and `tree-sidebar-ws/tree-sidebar-ws-background-work` tabs on `ownHost`. */
   workspaceLayout?: WorkspaceLayoutGetter;
   /** Paseo 0.16.1+ plugin panel opener fallback when `workspaceLayout` is absent. */
   openPanel?: OpenPluginPanel;
@@ -143,6 +157,8 @@ export interface Ctx {
   p: Palette;
   g: SidebarGeometry;
   settings: SidebarSettings;
+  /** Flips `settings.groupByWorkspace`; stable and a no-op while settings load or save. */
+  toggleWorkspaceGrouping(): void;
   compact: boolean;
   workspaceRefs: ReadonlyMap<string, WorkspaceRef>;
   projectRefs: ReadonlyMap<string, ProjectRef>;
@@ -233,6 +249,7 @@ export interface Ctx {
   guard<A extends unknown[]>(fn: (...args: A) => void): (...args: A) => void;
   /** The group a project's top rows are ordered in. */
   rootGroup(projectKey: string): string;
+  saveWorkspaceOrder(projectKey: string, keys: readonly string[]): void;
   /** True while at least one row is selected or explicit multi-select mode is active. */
   selectionActive: boolean;
   /** True for the copy of a pinned row (and its nested rows) drawn in the pinned section: it folds
