@@ -1,4 +1,4 @@
-// Runs agent CLIs without a shell. Owned by the orchestrator.
+// Runs Git commands without a shell.
 import { spawn } from "node:child_process";
 
 export interface ExecOptions {
@@ -58,6 +58,7 @@ export function run(command: string, args: readonly string[], options: ExecOptio
         stdio: ["pipe", "pipe", "pipe"],
         // Own process group, so a timeout can stop wrappers (npx, shims) and their children.
         detached: process.platform !== "win32",
+        windowsHide: true,
       });
     } catch (error) {
       resolve({ code: null, stdout: "", stderr: "", timedOut: false, spawnError: String(error), truncated: false });
@@ -103,7 +104,12 @@ export function run(command: string, args: readonly string[], options: ExecOptio
     // The CLI exited but a background grandchild may still hold stdout/stderr open, so "close"
     // can lag forever. Settle with the exit code after a short drain window.
     child.on("exit", (code) => {
-      exitTimer = setTimeout(() => finish({ code, timedOut, spawnError: null }), 1500);
+      clearTimeout(timer);
+      exitTimer = setTimeout(() => {
+        child.stdout?.destroy();
+        child.stderr?.destroy();
+        finish({ code, timedOut, spawnError: null });
+      }, 1500);
       exitTimer.unref();
     });
     // The CLI may exit before reading stdin (EPIPE); never let that crash the plugin host.
