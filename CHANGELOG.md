@@ -7,6 +7,10 @@ features or behavior changes go in a minor release (0.2.0).
 
 ## [Unreleased]
 
+### Added
+
+- Korean translations for the sidebar, plugin settings, and listing description.
+
 ## [0.14.2] - 2026-12-08
 
 ### Fixed
