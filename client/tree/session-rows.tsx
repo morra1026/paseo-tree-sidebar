@@ -1,5 +1,5 @@
 // The two kinds of session row: a workspace row (its first agent) and an agent row, with their menus.
-import { memo, useCallback, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
+import { memo, useEffect, useMemo, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useAgent, usePaseo, useTranslation, useWorkspace, type AgentRef, type TerminalRef, type WorkspaceRef } from "@getpaseo/plugin/client";
 import type { PluginWorkspaceSnapshot } from "@getpaseo/plugin";
@@ -9,7 +9,6 @@ import { type Lane, type TreeNode } from "../../shared/tree";
 import { shownBranches } from "../../shared/sidebar-perf";
 import { worktreeBadge, worktreeColor, type Palette, type WorktreeBadgeSpec } from "../look";
 import { shortCount } from "../../shared/sidebar-logic";
-import { move } from "../../shared/project-order";
 import { CardDiff, CardLine, CardTitle } from "./hover-card";
 import {
   ProviderMark,
@@ -32,7 +31,7 @@ import { useKeyed } from "../keyed-store";
 import { type ContextMenuItem } from "../sidebar/context-menu";
 import { extText } from "../sidebar/ext-strings";
 import { workspaceCustomTitle, workspaceRowLabel } from "../workspace-naming";
-import { type BranchBelow, type Ctx, type GroupWork, type RunningBadge, type WorkspaceOrderScope } from "./context";
+import { type BranchBelow, type Ctx, type RunningBadge } from "./context";
 import {
   ForeignProjectChip,
   PinnedProjectChip,
@@ -84,7 +83,6 @@ interface WorkspaceRowProps {
   /** Null with no badge. When it joins the row above, the badge shrinks to its icon on the title line. */
   lane: Lane | null;
   runningBadge: RunningBadge | null;
-  workspaceOrder?: WorkspaceOrderScope;
   ctx: Ctx;
 }
 
@@ -99,17 +97,8 @@ interface RootAgentSnapshot {
 export const WorkspaceRow = memo(function WorkspaceRow(props: WorkspaceRowProps) {
   const rootAgent = props.node.agentKey ? props.ctx.agentRefs.get(props.node.agentKey) : undefined;
   if (rootAgent) return <WorkspaceRowWithAgent {...props} rootAgent={rootAgent} />;
-  // A grouped workspace row carries no agent; it reads its first agent's title for its label only.
-  const firstAgent = props.node.groupAgents?.[0];
-  const firstRef = firstAgent ? props.ctx.agentRefs.get(firstAgent) : undefined;
-  if (firstRef) return <WorkspaceRowWithFirstAgent {...props} firstAgent={firstRef} />;
-  return <WorkspaceRowBody {...props} rootAgent={undefined} root={null} firstTitle={null} />;
+  return <WorkspaceRowBody {...props} rootAgent={undefined} root={null} />;
 });
-
-function WorkspaceRowWithFirstAgent(props: WorkspaceRowProps & { firstAgent: AgentRef }) {
-  const firstTitle = useAgent(props.firstAgent, (a) => a.title) ?? null;
-  return <WorkspaceRowBody {...props} rootAgent={undefined} root={null} firstTitle={firstTitle} />;
-}
 
 function WorkspaceRowWithAgent(props: WorkspaceRowProps & { rootAgent: AgentRef }) {
   const rootPendingPerm = useKeyed(props.ctx.pendingPermissions, props.rootAgent.key) === true;
@@ -119,73 +108,7 @@ function WorkspaceRowWithAgent(props: WorkspaceRowProps & { rootAgent: AgentRef 
     activeTurn: isAgentTurnActive(a.status),
     bucket: agentBucket(a, rootPendingPerm),
   }));
-  return <WorkspaceRowBody {...props} root={root} firstTitle={null} />;
-}
-
-const NO_AGENT_REFS: readonly AgentRef[] = [];
-const NOOP_UNSUBSCRIBE = () => {};
-
-/**
- * Running work of the agents a grouped workspace row covers: its agents' trees and the agents its
- * pointer rows list. Subscribed per row, so sub-agent events never re-render `NestedSidebar`.
- * Background work counts one per agent: the shared index only says whether an agent has any.
- */
-function useGroupWork(node: Extract<TreeNode, { kind: "workspace" }>, ctx: Ctx): GroupWork | null {
-  const enabled = node.groupAgents !== undefined && ctx.settings.showRunningItems;
-  const agentRefs = ctx.agentRefs;
-  const refs = useMemo(() => {
-    if (!enabled) return NO_AGENT_REFS;
-    const keys = new Set<string>();
-    const walk = (nodes: readonly TreeNode[]) => {
-      for (const child of nodes) {
-        const key = child.kind === "agent" ? child.key : child.agentKey;
-        if (key) keys.add(key);
-        walk(child.children);
-      }
-    };
-    walk(node.children);
-    for (const pointer of node.pointers ?? []) for (const key of pointer.agents) keys.add(key);
-    const out: AgentRef[] = [];
-    for (const key of keys) {
-      const ref = agentRefs.get(key);
-      if (ref) out.push(ref);
-    }
-    return out;
-  }, [enabled, node, agentRefs]);
-  const { subagents, backgroundWorkAgents } = ctx;
-  const subscribe = useCallback(
-    (listener: () => void) => {
-      if (refs.length === 0) return NOOP_UNSUBSCRIBE;
-      const stops = refs.flatMap((ref) => [
-        subagents.subscribeAgent(ref.hostId, ref.id, listener),
-        backgroundWorkAgents.subscribe(ref.key, listener),
-      ]);
-      return () => {
-        for (const stop of stops) stop();
-      };
-    },
-    [refs, subagents, backgroundWorkAgents],
-  );
-  // A string snapshot, so an unchanged count keeps the same value for `useSyncExternalStore`.
-  const read = useCallback(() => {
-    let total = 0;
-    let failed = 0;
-    let running = 0;
-    for (const ref of refs) {
-      for (const item of subagents.forAgent(ref)?.values() ?? []) {
-        total += 1;
-        if (item.status === "failed") failed += 1;
-        else running += 1;
-      }
-      if (backgroundWorkAgents.get(ref.key) === true) total += 1;
-    }
-    return `${total}|${running}|${failed}`;
-  }, [refs, subagents, backgroundWorkAgents]);
-  const snapshot = useSyncExternalStore(subscribe, read, read);
-  return useMemo(() => {
-    const [total = 0, running = 0, failed = 0] = snapshot.split("|").map(Number);
-    return total > 0 ? { total, running, failed } : null;
-  }, [snapshot]);
+  return <WorkspaceRowBody {...props} root={root} />;
 }
 
 function WorkspaceRowBody({
@@ -194,14 +117,10 @@ function WorkspaceRowBody({
   open,
   lane,
   runningBadge,
-  workspaceOrder,
   ctx,
   rootAgent,
   root,
-  firstTitle,
-}: WorkspaceRowProps & { rootAgent: AgentRef | undefined; root: RootAgentSnapshot | null; firstTitle: string | null }) {
-  const grouped = node.groupAgents !== undefined;
-  const groupWork = useGroupWork(node, ctx);
+}: WorkspaceRowProps & { rootAgent: AgentRef | undefined; root: RootAgentSnapshot | null }) {
   const reference = ctx.workspaceRefs.get(node.key);
   const ws = useWorkspace(reference ?? node.key, (w) => ({
     label: w.title ?? w.name,
@@ -230,9 +149,7 @@ function WorkspaceRowBody({
   // One name per row: the workspace's own title when it has one (usually the better, AI-made
   // one), else the agent's name, else the name Paseo derives. Renaming here sets both.
   const label = ws
-    ? grouped
-      ? ws.title?.trim() || firstTitle?.trim() || renameFallback(null, ws.directory).name
-      : workspaceRowLabel({ customTitle: ws.customTitle, name: ws.label, singleAgent: !!rootAgent, agentTitle: root?.title })
+    ? workspaceRowLabel({ customTitle: ws.customTitle, name: ws.label, singleAgent: !!rootAgent, agentTitle: root?.title })
     : undefined;
   // Pinned on the agent; a workspace pinned before pins moved to agents still counts.
   const rowPinned = ws ? (rootAgent ? topPinned || ws.pinned : ws.pinned) : false;
@@ -338,7 +255,7 @@ function WorkspaceRowBody({
       state={archive}
       title={label}
       target={target}
-      descendants={grouped ? node.groupAgents?.length ?? 0 : totalChildren}
+      descendants={totalChildren}
       danger={target.kind === "workspace" && target.worktree}
       p={p}
     />
@@ -360,7 +277,7 @@ function WorkspaceRowBody({
   const renameModal = rename.editing ? (
     <RenameModal
       state={rename}
-      fallback={renameFallback(grouped ? null : ws.branch, ws.directory)}
+      fallback={renameFallback(ws.branch, ws.directory)}
       p={p}
       onAiRetitle={canRetitle ? triggerAiRetitle : undefined}
     />
@@ -392,27 +309,6 @@ function WorkspaceRowBody({
       },
       levelPinItem(node.key, ctx, te),
     ];
-    if (workspaceOrder) {
-      const { projectKey, keys } = workspaceOrder;
-      const index = keys.indexOf(node.key);
-      items.push(
-        {
-          id: "move-up",
-          label: t("moveUp"),
-          icon: "ArrowUp",
-          separatorBefore: true,
-          disabled: index <= 0,
-          onPress: () => ctx.saveWorkspaceOrder(projectKey, move(keys, [], node.key, -1)),
-        },
-        {
-          id: "move-down",
-          label: t("moveDown"),
-          icon: "ArrowDown",
-          disabled: index >= keys.length - 1,
-          onPress: () => ctx.saveWorkspaceOrder(projectKey, move(keys, [], node.key, 1)),
-        },
-      );
-    }
     const unread = ctx.unreadUnder(node.key);
     if (unread.length > 0) {
       items.push({
@@ -545,7 +441,7 @@ function WorkspaceRowBody({
             style={{
               ...titleStyle(ctx, hovered || active, active),
               // An empty workspace is a place, not a session: it reads quieter than the rows around it.
-              ...(rootAgent || (grouped && totalChildren > 0) || hovered || active ? null : { color: p.muted, fontStyle: "italic" as const }),
+              ...(rootAgent || hovered || active ? null : { color: p.muted, fontStyle: "italic" as const }),
             }}
           >
             {label}
@@ -562,7 +458,7 @@ function WorkspaceRowBody({
             ) : (
               <StatusMark bucket={bucket} p={p} />
             )}
-            <RowCapsule node={node} open={open} summary={summary} running={runningBadge} work={groupWork} ctx={ctx} />
+            <RowCapsule node={node} open={open} summary={summary} running={runningBadge} ctx={ctx} />
           </>
         );
         const layout = settings.rowLayout;

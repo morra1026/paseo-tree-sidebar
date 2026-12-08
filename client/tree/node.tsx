@@ -20,6 +20,7 @@ import { SessionBatchRow } from "./batch-row";
 import { runningFoldKeys, useRunning, RunningRow, RunningMoreRow } from "./running";
 import { WorkspaceRow, AgentRow } from "./session-rows";
 import { PointerRow } from "./pointer";
+import { WorkspaceGroupRow } from "./workspace-group-row";
 
 /** `place`: the workspace the parent row lives in, so a row names its own only when it differs. */
 export const Node = memo(function Node({
@@ -106,8 +107,10 @@ export const Node = memo(function Node({
     <DragItem target={target} inset={ctx.g.slotX(depth) - 6} ctx={ctx}>
       <TrailContext.Provider value={trail}>
         <DragTargetContext.Provider value={target}>
-          {node.kind === "workspace" ? (
-            <WorkspaceRow node={node} depth={depth} open={open} lane={lane} runningBadge={runningBadge} workspaceOrder={workspaceOrder} ctx={ctx} />
+          {node.kind === "workspace" && node.groupAgents !== undefined ? (
+            <WorkspaceGroupRow node={node} depth={depth} open={open} foldable={hasChildren} workspaceOrder={workspaceOrder} ctx={ctx} />
+          ) : node.kind === "workspace" ? (
+            <WorkspaceRow node={node} depth={depth} open={open} lane={lane} runningBadge={runningBadge} ctx={ctx} />
           ) : (
             <AgentRow node={node} depth={depth} open={open} away={here !== place ? here : null} lane={lane} runningBadge={runningBadge} ctx={ctx} />
           )}

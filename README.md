@@ -8,7 +8,7 @@ A [Paseo](https://paseo.sh) sidebar for running many coding agents at once. Sub-
 
 ## What it does
 
-**Group by workspace** is on by default. Toggle it in plugin settings, in a project header menu, or with **Toggle workspace grouping** in the Command Center. Each workspace gets its own row, including empty workspaces. Sub-agents stay below their parents, with links from their own workspaces. In Manual sort mode, reorder workspace rows by dragging or by using **Move up** and **Move down** in their menus.
+**Group by workspace** is on by default. Toggle it in plugin settings, in a project header menu, or with **Toggle workspace grouping** in the Command Center. Each workspace gets its own row, including empty workspaces, drawn like a project header one level in: fold it with the chevron on its left, and click its name to open the workspace. Sub-agents stay below their parents, with links from their own workspaces. In Manual sort mode, reorder workspace rows by dragging or by using **Move up** and **Move down** in their menus.
 
 - **A tree by who started what.** Nested sessions, provider sub-agents, shells and heartbeats show under their parent. Work that lives in another project leaves a pointer row there.
 - **Tabs for sub-agents and background work.** Press a provider sub-agent (Paseo 0.19+) or a background task on this host to open its own tab (or side pane), with live output logs for Claude Code shells and monitors and run history for heartbeats.

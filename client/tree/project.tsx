@@ -24,7 +24,7 @@ import {
   IDLE_CONTINUES,
   EMPTY_MID_TRAIL,
 } from "./context";
-import { DragItem, Row, titleStyle, Glyph, useDragSource } from "./row";
+import { DragItem, HeaderChevron, Row, headerTitleStyle, titleStyle, Glyph, useDragSource } from "./row";
 import { ArchiveButton } from "../archive";
 import { SessionBatchRow } from "./batch-row";
 import { Node } from "./node";
@@ -447,25 +447,9 @@ export const ProjectRow = memo(function ProjectRow({
           backgroundColor: pressed ? p.pressed : hovered ? p.hover : "transparent",
         })}
       >
-        <View style={{ width: 16, height: 16, alignItems: "center", justifyContent: "center" }}>
-          <Icon
-            name={ctx.reordering ? "GripVertical" : open ? "ChevronDown" : "ChevronRight"}
-            size={14}
-            color={hovered ? p.foreground : p.muted}
-          />
-        </View>
+        <HeaderChevron name={ctx.reordering ? "GripVertical" : open ? "ChevronDown" : "ChevronRight"} emphasized={hovered} ctx={ctx} />
         {/* Not selectable, so dragging the header never selects its name. */}
-        <Text
-          numberOfLines={1}
-          selectable={false}
-          style={{
-            flex: 1,
-            color: holdsActive ? p.foreground : p.muted,
-            fontSize: g.titleFontSize,
-            fontWeight: "600",
-            textAlign: "left",
-          }}
-        >
+        <Text numberOfLines={1} selectable={false} style={headerTitleStyle(ctx, holdsActive)}>
           {displayName}
         </Text>
       </Pressable>

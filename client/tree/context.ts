@@ -65,13 +65,6 @@ export interface WorkspaceOrderScope {
   readonly keys: readonly string[];
 }
 
-/** Running work under a grouped workspace row: provider sub-agents, plus one per agent with background work. */
-export interface GroupWork {
-  readonly total: number;
-  readonly running: number;
-  readonly failed: number;
-}
-
 /** The draggable item a row stands for; null for rows that do not move (a new chat row). */
 export const DragTargetContext = createContext<DragTarget | null>(null);
 

@@ -7,7 +7,7 @@ features or behavior changes go in a minor release (0.2.0).
 
 ## [Unreleased]
 
-- Workspace grouping with persisted workspace ordering, plus a quick toggle in the project menu and Command Center.
+- Workspace grouping with persisted workspace ordering, plus a quick toggle in the project menu and Command Center. Workspace rows read like project headers, with their fold on the left.
 
 ## [0.15.0] - 2026-12-08
 
