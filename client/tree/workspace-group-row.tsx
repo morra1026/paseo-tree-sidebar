@@ -129,7 +129,10 @@ function WorkspaceGroupRowBody({
   const { p, g } = ctx;
 
   const toggleFold = () => ctx.toggleNode(node.key, true);
-  const openWorkspace = () => ctx.getView().navigation.openWorkspace(reference);
+  const openWorkspace = () => {
+    if (ctx.openWorkspaceRow) ctx.openWorkspaceRow(reference, null);
+    else ctx.getView().navigation.openWorkspace(reference);
+  };
   const togglePin = () => {
     paseo.workspaces.ref(reference).setPinned(!ws.pinned).catch(() => toast.error(te("pinFailed")));
   };

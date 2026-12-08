@@ -144,6 +144,16 @@ describe("grouped workspace row reads like a project header", () => {
     assert.deepEqual(log, [["toggleNode", wsKey, true], ["openWorkspace", "ws1"]]);
   });
 
+  test("the row press takes the optimistic workspace path when the tree provides it", () => {
+    const { WorkspaceGroupRow } = loadGroupRow({ useAgent: 0 });
+    const { ctx, log } = makeCtx({
+      openWorkspaceRow: (ref: Any, rootAgent: Any) => log.push(["openWorkspaceRow", ref.id, rootAgent]),
+    });
+    const tree = render(WorkspaceGroupRow({ node: groupNode([agentKey]), depth: 0, open: true, foldable: true, ctx }));
+    rowContent(tree, false).row.props.onPress({});
+    assert.deepEqual(log, [["openWorkspaceRow", "ws1", null]]);
+  });
+
   test("menu: open, move within its section, and fold", () => {
     const { WorkspaceGroupRow } = loadGroupRow({ useAgent: 0 });
     let items: Any[] = [];
