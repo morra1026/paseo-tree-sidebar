@@ -12,7 +12,7 @@ import {
 } from "../../shared/sidebar-settings";
 import { selectionColors, type Bucket, type Palette } from "../look";
 import { ProviderMark, StatusMark } from "../marks";
-import { HOVER_ICON, SUB_LINE, SubLine } from "../tree/row";
+import { HOVER_ICON, HeaderChevron, SUB_LINE, SubLine, headerTitleStyle } from "../tree/row";
 import { shortCount } from "../../shared/sidebar-logic";
 import { chatText } from "../chat-strings";
 import { sidebarText } from "../sidebar-strings";
@@ -44,6 +44,8 @@ interface PreviewRow {
   readonly detail?: string;
   readonly badges?: readonly { readonly text: string; readonly color: string }[];
   readonly diff?: { readonly additions: number; readonly deletions: number };
+  /** A grouped workspace row: drawn as the tree's `WorkspaceGroupRow`, folded or not. */
+  readonly group?: { readonly open: boolean };
 }
 
 const PREVIEW_RUNNING: readonly PreviewRow[] = [
@@ -85,7 +87,7 @@ export function LivePreview({
   const pinned: PreviewRow[] = settings.showPinnedSection
     ? [{ key: "pinned", depth: 0, label: t("previewPinned"), provider: "codex", topPin: true, chip: t("previewProject"), status: "done" }]
     : [];
-  const project: PreviewRow[] = [
+  const sessions: PreviewRow[] = [
     ...(settings.showPinnedSection && !settings.pinnedLeaveProject
       ? [{ key: "pinned-in-project", depth: 0, label: t("previewPinned"), provider: "codex", topPin: true, status: "done" } satisfies PreviewRow]
       : []),
@@ -131,16 +133,26 @@ export function LivePreview({
           } satisfies PreviewRow,
         ]
       : []),
-    // Empty workspaces always fold here; quiet sessions too when the setting covers every project.
-    {
-      key: "inactive",
-      depth: 0,
-      label: ts("inactiveGroup", { n: olderScope === "all" ? 4 : 1 }),
-      detail: olderScope === "all" ? t("olderPreviewDetail", { n: settings.olderAfterDays }) : undefined,
-      icon: "ChevronRight",
-      muted: true,
-    },
   ];
+  // Empty workspaces always fold here; quiet sessions too when the setting covers every project.
+  const inactive: PreviewRow = {
+    key: "inactive",
+    depth: 0,
+    label: ts("inactiveGroup", { n: olderScope === "all" ? 4 : 1 }),
+    detail: olderScope === "all" ? t("olderPreviewDetail", { n: settings.olderAfterDays }) : undefined,
+    icon: "ChevronRight",
+    muted: true,
+  };
+  // Grouped, the sessions sit one level in under an open workspace, and a folded workspace shows
+  // the most urgent state below it, as in the tree. The session cap applies inside each workspace.
+  const project: PreviewRow[] = settings.groupByWorkspace
+    ? [
+        { key: "workspace-open", depth: 0, label: t("previewWorkspaceOpen"), group: { open: true } },
+        ...sessions.map((row) => ({ ...row, depth: row.depth + 1 })),
+        { key: "workspace-folded", depth: 0, label: t("previewWorkspaceFolded"), group: { open: false }, status: "running" },
+        inactive,
+      ]
+    : [...sessions, inactive];
   const general: PreviewRow[] = [
     { key: "chat", depth: 0, label: t("previewChat"), provider: "claude", status: "done" },
     ...(olderScope !== "off"
@@ -267,6 +279,7 @@ function PreviewRowView({
   p: Palette;
   guides?: boolean;
 }) {
+  if (row.group) return <PreviewGroupRow row={row} group={row.group} g={g} p={p} />;
   const sel = selectionColors(p, settings.selectionStyle);
   const active = row.active === true;
   const showBorder = active && sel.borderColor !== "transparent";
@@ -414,6 +427,40 @@ function PreviewRowView({
           ) : null}
         </View>
       )}
+    </View>
+  );
+}
+
+/** The tree's grouped workspace row (see `WorkspaceGroupRow`): its chevron and title style, no badges. */
+function PreviewGroupRow({ row, group, g, p }: { row: PreviewRow; group: { readonly open: boolean }; g: SidebarGeometry; p: Palette }) {
+  const look = { p, g };
+  return (
+    <View
+      style={{
+        minHeight: g.rowMinHeight,
+        paddingVertical: g.rowPaddingY,
+        paddingLeft: g.slotX(row.depth),
+        paddingRight: 10,
+        marginBottom: g.rowGap,
+        borderRadius: 7,
+        flexDirection: "row",
+        alignItems: "flex-start",
+        gap: 7,
+      }}
+    >
+      {Array.from({ length: row.depth + 1 }, (_, column) => (
+        <View
+          key={column}
+          style={{ position: "absolute", left: g.connectorX(column) - 0.5, top: -2, bottom: -2, width: 1, backgroundColor: p.guide }}
+        />
+      ))}
+      <HeaderChevron name={group.open ? "ChevronDown" : "ChevronRight"} emphasized={false} height={g.titleLine} ctx={look} />
+      <View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "flex-start", gap: 6 }}>
+        <Text numberOfLines={1} style={{ ...headerTitleStyle(look, false), lineHeight: g.titleLine }}>
+          {row.label}
+        </Text>
+        {!group.open && row.status && row.status !== "done" ? <StatusMark bucket={row.status} p={p} /> : null}
+      </View>
     </View>
   );
 }

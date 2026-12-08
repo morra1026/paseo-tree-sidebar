@@ -567,8 +567,11 @@ export function Glyph({ name, ctx }: { name: string; ctx: Ctx }) {
   );
 }
 
-/** A header's leading icon (its fold chevron, or the grip while reordering): the project header's, shared by grouped workspace rows. */
-export function HeaderChevron({ name, emphasized, height = 16, ctx }: { name: string; emphasized: boolean; height?: number; ctx: Ctx }) {
+/**
+ * A header's leading icon (its fold chevron, or the grip while reordering): the project header's,
+ * shared by grouped workspace rows and the settings preview (which passes only its palette).
+ */
+export function HeaderChevron({ name, emphasized, height = 16, ctx }: { name: string; emphasized: boolean; height?: number; ctx: Pick<Ctx, "p"> }) {
   return (
     <View style={{ width: 16, height, alignItems: "center", justifyContent: "center" }}>
       <Icon name={name} size={14} color={emphasized ? ctx.p.foreground : ctx.p.muted} />
@@ -577,7 +580,7 @@ export function HeaderChevron({ name, emphasized, height = 16, ctx }: { name: st
 }
 
 /** A header's name: muted and semibold, brighter when emphasized. */
-export function headerTitleStyle(ctx: Ctx, emphasized: boolean) {
+export function headerTitleStyle(ctx: Pick<Ctx, "p" | "g">, emphasized: boolean) {
   return {
     flex: 1,
     minWidth: 0,

@@ -491,11 +491,53 @@ describe("LivePreview parity and collapsible narrow mode", () => {
           },
           SUB_LINE: 16,
           SubLine: "SubLine",
+          HeaderChevron: "HeaderChevron",
+          headerTitleStyle: (_look: unknown, emphasized: boolean) => ({ header: true, emphasized }),
         },
       },
     });
     return mount(LivePreview, { settings, p: paletteStub, ...props });
   }
+
+  /** The preview row (its outer View) whose text includes `label`, innermost first. */
+  function rowOf(tree: Any, label: string): Any {
+    const rows = findAll(tree, (el) => el.type === "View" && el.props.style?.minHeight !== undefined && textOf(el).includes(label));
+    return rows[rows.length - 1];
+  }
+
+  test("grouped: project, then workspace header rows like the tree's, then the sessions one level in", () => {
+    const settings = { ...DEFAULT_SIDEBAR_SETTINGS, groupByWorkspace: true, maxVisibleSessions: 5 };
+    const tree = expand(renderPreview(settings).tree());
+    const g = sidebarSettingsMod.computeGeometry(settings);
+    const chevrons = findAll(tree, (el) => el.type === "HeaderChevron");
+    assert.deepEqual(chevrons.map((el) => el.props.name), ["ChevronDown", "ChevronRight"]);
+    const open = rowOf(tree, "previewWorkspaceOpen");
+    const folded = rowOf(tree, "previewWorkspaceFolded");
+    for (const row of [open, folded]) {
+      assert.equal(row.props.style.paddingLeft, g.slotX(0));
+      assert.equal(findAll(row, (el) => el.type === "ProviderMark").length, 0, "no provider mark");
+      assert.equal(findAll(row, (el) => el.props?.style?.borderRadius === 10).length, 0, "no count capsule");
+      assert.equal(findAll(row, (el) => el.type === "Text" && el.props.style?.header === true).length, 1, "header title style");
+    }
+    assert.equal(findAll(open, (el) => el.type === "StatusMark").length, 0, "open: no status dot");
+    assert.equal(findAll(folded, (el) => el.type === "StatusMark")[0]?.props.bucket, "running", "folded: most urgent below");
+    assert.equal(rowOf(tree, "previewParent").props.style.paddingLeft, g.slotX(1));
+    assert.equal(rowOf(tree, 'sessionsMore:{"n":5}').props.style.paddingLeft, g.slotX(1), "the cap row sits inside the workspace");
+    assert.equal(rowOf(tree, "inactiveGroup").props.style.paddingLeft, g.slotX(0), "inactive stays at project level");
+    const text = textOf(tree);
+    assert.ok(text.indexOf("previewWorkspaceOpen") < text.indexOf("previewParent"));
+    assert.ok(text.indexOf("previewParent") < text.indexOf("previewWorkspaceFolded"));
+    assert.ok(text.indexOf("previewWorkspaceFolded") < text.indexOf("inactiveGroup"));
+  });
+
+  test("not grouped: the original sample tree, with no workspace rows", () => {
+    const settings = { ...DEFAULT_SIDEBAR_SETTINGS, groupByWorkspace: false };
+    const tree = expand(renderPreview(settings).tree());
+    const g = sidebarSettingsMod.computeGeometry(settings);
+    assert.equal(findAll(tree, (el) => el.type === "HeaderChevron").length, 0);
+    assert.ok(!textOf(tree).includes("previewWorkspace"));
+    assert.equal(rowOf(tree, "previewParent").props.style.paddingLeft, g.slotX(0));
+  });
 
   test("collapses by default when collapsible=true and toggles open on press", () => {
     const mounted = renderPreview(DEFAULT_SIDEBAR_SETTINGS, { collapsible: true, defaultExpanded: false });
